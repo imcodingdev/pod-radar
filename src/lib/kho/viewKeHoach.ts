@@ -1,0 +1,190 @@
+import { CAU_HINH_KHO } from './cauHinh'
+import { docSoDem, laMa } from './dinhDang'
+import { NGUON_ETSY, type EtsyFetch, type EtsyTarget, type KetQuaThuEtsy, type RawWriter, thuEtsy } from './etsy'
+import { lapKeHoachThu, nguonDangNgat, type LuotGoi, type SoLuotGoi } from './nganSach'
+import type { LuotTimRecord, MucTieuRecord, NguonRecord, ThuHangRecord, TiemTheoDoiRecord } from './types'
+
+// Trang /thi-truong/ke-hoach (bài 10): mục tiêu thu, trần lượt gọi ngày, sổ lượt gọi, mốc nghỉ; và lượt thu Etsy
+// dùng chung cho nút "Thu ngay" lẫn lệnh npm run thu-thi-truong. File thuần: fetch, chỗ ghi file, sổ đều là tham số.
+
+export interface KeHoachView {
+  tran: number
+  nghiMs: number
+  /** Số lượt đã ghi sổ trong ngày (mọi trạng thái đều tính vào trần). */
+  daDung: number
+  conLai: number
+  /** Etsy đã chặn một lượt trong ngày: nghỉ tới hết ngày đó. */
+  dangNgat: { luc: string; mucTieu: string } | null
+  /** Các mục sẽ được gọi ở lượt thu kế tiếp trong ngày, đúng thứ tự. Mỗi mục có thể tốn nhiều lượt gọi. */
+  keHoach: MucTieuRecord[]
+  mucTieu: Array<MucTieuRecord & { trangThaiHomNay: string | null; soLuotHomNay: number }>
+  luotHomNay: LuotGoi[]
+}
+
+export function viewKeHoach(mucTieu: MucTieuRecord[], luotHomNay: LuotGoi[], nguonEtsy: NguonRecord | null): KeHoachView {
+  const tran = nguonEtsy?.tranLuotNgay ?? CAU_HINH_KHO.tranLuotNgay
+  const cuaEtsy = mucTieu.filter((m) => m.nguon === NGUON_ETSY)
+  const chay = cuaEtsy.filter((m) => !m.tamDung)
+  const chan = luotHomNay.find((l) => l.trangThai === 'bi_chan' && l.nguon === NGUON_ETSY)
+  const dangNgat = nguonDangNgat(luotHomNay).has(NGUON_ETSY) && chan ? { luc: chan.luc, mucTieu: chan.mucTieu } : null
+  return {
+    tran,
+    nghiMs: Math.max(nguonEtsy?.nghiGiuaLuotMs ?? CAU_HINH_KHO.nghiGiuaLuotMs, CAU_HINH_KHO.nghiGiuaLuotMs),
+    daDung: luotHomNay.length,
+    conLai: Math.max(0, tran - luotHomNay.length),
+    dangNgat,
+    keHoach: lapKeHoachThu(chay, luotHomNay, tran),
+    mucTieu: [...mucTieu]
+      .sort((a, b) => a.ma.localeCompare(b.ma))
+      .map((m) => {
+        const cua = luotHomNay.filter((l) => l.mucTieu === m.ma)
+        return { ...m, trangThaiHomNay: cua[cua.length - 1]?.trangThai ?? null, soLuotHomNay: cua.length }
+      }),
+    luotHomNay,
+  }
+}
+
+export interface OMucTieu {
+  ma: string
+  loai: string
+  /** Với loại tiệm: mã tiệm trong TiemTheoDoi. Với loại tìm kiếm: cụm từ. */
+  ten: string
+  nong: boolean
+  tamDung: boolean
+}
+
+export type KetQuaKiemMucTieu = { ok: true; mucTieu: MucTieuRecord } | { ok: false; loi: string }
+
+/** Kiểm form mục tiêu thu. Mục tiêu loại tiệm phải trỏ tới một tiệm sàn Etsy đã khai tên shop. */
+export function kiemTraMucTieu(o: OMucTieu, tiem: TiemTheoDoiRecord[]): KetQuaKiemMucTieu {
+  const loi = (cau: string): KetQuaKiemMucTieu => ({ ok: false, loi: cau })
+  if (!laMa(o.ma)) return loi('Mã mục tiêu chỉ gồm chữ không dấu, số và gạch nối. Ví dụ: M01.')
+  if (o.loai !== 'tiem' && o.loai !== 'tim-kiem') return loi('Chọn thứ cần thu: sản phẩm của một tiệm Etsy, hoặc trang kết quả tìm của một cụm từ.')
+  let ten = o.ten.replace(/\s+/g, ' ').trim()
+  if (o.loai === 'tiem') {
+    const t = tiem.find((x) => x.ma === ten)
+    if (!t) return loi('Chọn một tiệm trong danh sách. Chưa có thì thêm tiệm ở trang Tiệm theo dõi trước.')
+    if (t.san !== 'etsy') return loi(`Tiệm ${t.ten} không bán trên Etsy nên bộ thu Etsy không lấy được. Số của tiệm này đi qua nhập tay hoặc file CSV.`)
+    if (!t.maNgoai || t.maNgoai.trim() === '') return loi(`Tiệm ${t.ten} chưa có tên shop Etsy. Sửa tiệm ở trang Tiệm theo dõi rồi quay lại.`)
+  } else {
+    ten = ten.toLowerCase()
+    if (ten === '') return loi('Thiếu cụm từ cần thu.')
+    if (ten.length > 120) return loi('Cụm từ dài quá 120 ký tự.')
+  }
+  return { ok: true, mucTieu: { ma: o.ma, nguon: NGUON_ETSY, ten, loai: o.loai, nong: o.nong, lanThuCuoi: null, tamDung: o.tamDung } }
+}
+
+/** Kiểm hai ô trần lượt gọi và thời gian nghỉ của nguồn Etsy. */
+export function kiemTraTran(tran: string, nghiMs: string): { ok: true; tran: number; nghiMs: number } | { ok: false; loi: string } {
+  const t = docSoDem(tran)
+  if (t === null || t < 1 || t > 10_000) return { ok: false, loi: 'Trần lượt gọi mỗi ngày phải là số nguyên từ 1 tới 10.000.' }
+  const n = docSoDem(nghiMs)
+  if (n === null || n < CAU_HINH_KHO.nghiGiuaLuotMs || n > 60_000) {
+    return { ok: false, loi: `Thời gian nghỉ giữa hai lượt gọi phải từ ${CAU_HINH_KHO.nghiGiuaLuotMs} tới 60.000 mili giây.` }
+  }
+  return { ok: true, tran: t, nghiMs: n }
+}
+
+/** Nguồn Etsy mặc định, tạo khi người dùng thêm mục tiêu đầu tiên (MucTieuThu và LuotGoi cần dòng Nguon này). */
+export function nguonEtsyMacDinh(): NguonRecord {
+  return {
+    ma: NGUON_ETSY,
+    ten: 'Etsy Open API',
+    bangChung: 'cua_hang_khac',
+    cachLay: 'api',
+    loaiSo: 'do_duoc',
+    nhip: 'moi_ngay',
+    chiPhiThang: 0,
+    phutMoiTuan: 0,
+    dieuKhoan: 'Thu qua Etsy Open API v3 bằng khoá của chính tiệm. Tự đọc Etsy API Terms of Use rồi chép câu cho phép và ngày đọc vào đây.',
+    dangDung: true,
+    tranLuotNgay: CAU_HINH_KHO.tranLuotNgay,
+    nghiGiuaLuotMs: CAU_HINH_KHO.nghiGiuaLuotMs,
+  }
+}
+
+export function maMucTieuKeTiep(mucTieu: Array<{ ma: string }>): string {
+  const so = mucTieu.map((m) => m.ma.match(/^M(\d+)$/)).flatMap((m) => (m ? [Number(m[1])] : []))
+  return `M${String((so.length ? Math.max(...so) : 0) + 1).padStart(2, '0')}`
+}
+
+export interface GoiYMucTieu {
+  loai: 'tiem' | 'tim-kiem'
+  ten: string
+  nhan: string
+  ghiChu: string
+}
+
+/**
+ * Thứ kho đang có mà chưa nằm trong mục tiêu thu: tiệm sàn Etsy đã khai, và cụm từ đang có lượt tìm hoặc ảnh chụp tìm kiếm.
+ * Chỉ là gợi ý để người dùng bấm thêm.
+ */
+export function goiYMucTieu(
+  mucTieu: MucTieuRecord[],
+  tiem: TiemTheoDoiRecord[],
+  luotTim: LuotTimRecord[],
+  thuHang: ThuHangRecord[],
+): GoiYMucTieu[] {
+  const daCo = new Set(mucTieu.map((m) => `${m.loai}|${m.ten.toLowerCase()}`))
+  const ra: GoiYMucTieu[] = []
+  for (const t of tiem) {
+    if (t.san !== 'etsy' || daCo.has(`tiem|${t.ma.toLowerCase()}`)) continue
+    ra.push({ loai: 'tiem', ten: t.ma, nhan: t.ten, ghiChu: t.maNgoai ? `shop ${t.maNgoai}` : 'chưa có tên shop Etsy' })
+  }
+  const cacCum = [...new Set([...luotTim.map((x) => x.tuKhoa), ...thuHang.map((x) => x.tuKhoa)])].sort()
+  for (const cum of cacCum) {
+    if (daCo.has(`tim-kiem|${cum.toLowerCase()}`)) continue
+    const cua = luotTim.filter((x) => x.tuKhoa === cum).sort((a, b) => b.thang.localeCompare(a.thang) || a.nguon.localeCompare(b.nguon))
+    const moiNhat = cua[0]
+    const soNgayChup = new Set(thuHang.filter((x) => x.tuKhoa === cum).map((x) => x.ngay)).size
+    const phan = [
+      moiNhat ? `${String(moiNhat.luotTim).replace(/\B(?=(\d{3})+(?!\d))/g, '.')} lượt tìm tháng ${moiNhat.thang.slice(5)}/${moiNhat.thang.slice(0, 4)}` : null,
+      soNgayChup > 0 ? `${soNgayChup} ngày có ảnh chụp tìm kiếm` : 'chưa có ảnh chụp tìm kiếm',
+    ].filter(Boolean)
+    ra.push({ loai: 'tim-kiem', ten: cum, nhan: cum, ghiChu: phan.join(' · ') })
+  }
+  return ra
+}
+
+export interface DuLieuLuotThu {
+  mucTieu: MucTieuRecord[]
+  tiem: TiemTheoDoiRecord[]
+  nguonEtsy: NguonRecord | null
+}
+
+/** Đổi dòng MucTieuThu thành mục tiêu của bộ thu Etsy. Mục tạm dừng và mục của nguồn khác bị bỏ. */
+export function mucTieuEtsy(mucTieu: MucTieuRecord[], tiem: TiemTheoDoiRecord[]): EtsyTarget[] {
+  return mucTieu
+    .filter((m) => m.nguon === NGUON_ETSY && !m.tamDung)
+    .sort((a, b) => a.ma.localeCompare(b.ma))
+    .map((m) => {
+      const chung = { ma: m.ma, nguon: m.nguon, ten: m.ten, nong: m.nong, lanThuCuoi: m.lanThuCuoi }
+      if (m.loai !== 'tiem') return { ...chung, loai: 'tim-kiem' as const }
+      // Với mục tiêu loại tiệm, `ten` là mã tiệm trong TiemTheoDoi; tên shop Etsy nằm ở cột maNgoai.
+      const t = tiem.find((x) => x.ma === m.ten)
+      return { ...chung, loai: 'tiem' as const, maTiem: t?.ma, maNgoai: t?.maNgoai ?? t?.ten ?? m.ten }
+    })
+}
+
+/**
+ * Một lượt thu Etsy: lấy mục tiêu đang chạy, trần và nhịp nghỉ của nguồn, rồi gọi bộ thu.
+ * Trả null khi chưa có mục tiêu nào (không gọi lượt nào).
+ */
+export async function chayLuotThuEtsy(
+  duLieu: DuLieuLuotThu,
+  apiKey: string | undefined,
+  fetcher: EtsyFetch,
+  writer: RawWriter,
+  so: SoLuotGoi,
+  ngay: string,
+  nghi?: (ms: number) => Promise<void>,
+): Promise<KetQuaThuEtsy | null> {
+  const targets = mucTieuEtsy(duLieu.mucTieu, duLieu.tiem)
+  if (targets.length === 0) return null
+  return thuEtsy(targets, apiKey, fetcher, writer, so, {
+    ngay,
+    tran: duLieu.nguonEtsy?.tranLuotNgay,
+    nghiMs: duLieu.nguonEtsy?.nghiGiuaLuotMs,
+    nghi,
+  })
+}

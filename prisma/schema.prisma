@@ -1,0 +1,203 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// Thẻ nguồn (bài 2) và hai cột ngân sách (bài 10).
+model Nguon {
+  ma             String       @id
+  ten            String
+  bangChung      String // 'cua_hang_khac' | 'luot_tim' | 'ban_chay' | 'cua_minh'
+  cachLay        String // 'api' | 'file' | 'tra_phi' | 'doc_trang_tay' | 'doc_trang_tu_dong'
+  loaiSo         String // 'do_duoc' | 'uoc_luong' | 'gian_tiep'
+  nhip           String // 'moi_ngay' | 'moi_tuan' | 'moi_thang'
+  chiPhiThang    Int          @default(0) // cent mỗi tháng, 0 nếu miễn phí
+  phutMoiTuan    Int          @default(0)
+  dieuKhoan      String
+  dangDung       Boolean      @default(true)
+  tranLuotNgay   Int          @default(200)
+  nghiGiuaLuotMs Int          @default(250)
+  luotGoi        LuotGoi[]
+  mucTieu        MucTieuThu[]
+}
+
+// Biên bản mỗi file thô (bài 3). ketQua: 'ok' | 'loi' | 'cho_xem' | 'tu_choi' | 'da_thay'.
+model LanNap {
+  id          Int              @id @default(autoincrement())
+  nguon       String // 'tiem' | 'tim-kiem' | 'tu-khoa'
+  file        String
+  maBam       String
+  ngayThu     String
+  napLuc      DateTime         @default(now())
+  soDong      Int
+  soLoai      Int              @default(0)
+  ketQua      String
+  thongBaoLoi String?
+  anhChup     AnhChupSanPham[]
+  biLoai      DongBiLoai[]
+  luotTim     LuotTim[]
+  thuHang     ThuHang[]
+
+  @@unique([nguon, maBam])
+}
+
+// san: 'etsy' | 'amazon' | 'khac'. maNgoai: tên shop Etsy hoặc mã người bán.
+model TiemTheoDoi {
+  ma      String           @id
+  ten     String
+  san     String           @default("khac")
+  maNgoai String?
+  ghiChu  String?
+  anhChup AnhChupSanPham[]
+  sanPham SanPhamTiem[]
+}
+
+model SanPhamTiem {
+  maTiem       String
+  maSanPham    String
+  ten          String
+  lanDauThay   String
+  lanChupTruoc String?
+  lanCuoiThay  String
+  tiem         TiemTheoDoi @relation(fields: [maTiem], references: [ma])
+
+  @@id([maTiem, maSanPham])
+}
+
+// gia là số nguyên cent. Cột thiếu trong file thì null, không thành 0.
+model AnhChupSanPham {
+  ngay      String
+  maTiem    String
+  maSanPham String
+  ten       String
+  gia       Int
+  soDanhGia Int?
+  banChay   Boolean?
+  luotThich Int?
+  url       String?
+  tienTe    String?
+  lanNapId  Int
+  tiem      TiemTheoDoi @relation(fields: [maTiem], references: [ma])
+  lanNap    LanNap      @relation(fields: [lanNapId], references: [id])
+
+  @@id([ngay, maTiem, maSanPham])
+}
+
+model DongBiLoai {
+  id       Int    @id @default(autoincrement())
+  lanNapId Int
+  soDong   Int
+  noiDung  String
+  lyDo     String
+  lanNap   LanNap @relation(fields: [lanNapId], references: [id])
+}
+
+model KiemTay {
+  id        Int      @id @default(autoincrement())
+  lanNapId  Int
+  soDong    Int
+  maSanPham String?
+  ketQua    String // 'khop' | 'lech'
+  nguoi     String
+  luc       DateTime @default(now())
+}
+
+// Không có cột tổng, không có dòng gộp nguồn.
+model LuotTim {
+  tuKhoa   String
+  nguon    String // 'tu-khoa-quang-cao' | 'tu-khoa-san'
+  thang    String
+  luotTim  Int
+  loaiSo   String
+  ngayThu  String
+  lanNapId Int
+  lanNap   LanNap @relation(fields: [lanNapId], references: [id])
+
+  @@id([tuKhoa, nguon, thang])
+}
+
+model ThuHang {
+  ngay         String
+  tuKhoa       String
+  maSanPham    String
+  maTiem       String
+  ten          String
+  o            Int
+  quangCao     Boolean
+  viTriTuNhien Int?
+  gia          Int
+  soDanhGia    Int?
+  lanNapId     Int
+  lanNap       LanNap  @relation(fields: [lanNapId], references: [id])
+
+  @@id([ngay, tuKhoa, maSanPham])
+}
+
+// co: 'sach' | 'thuong_hieu' | 'can_xem'.
+model TuKhoaCo {
+  id         Int     @id @default(autoincrement())
+  tuKhoa     String
+  tu         String
+  soMau      Int
+  giaTrungVi Int?
+  co         String
+  thuongHieu String?
+  lanNapId   Int
+
+  @@unique([tuKhoa, tu])
+}
+
+model QuyetDinh {
+  ma          String               @id
+  ngay        String
+  tuKhoa      String
+  hanhDong    String // 'lam_thu' | 'bo_qua' | 'cho_them'
+  ghiChu      String
+  nguongDat   Int?
+  ngayXemLai  String?
+  soDon30Ngay Int?
+  ketQua      String? // 'dat' | 'khong_dat'
+  bangChung   BangChungQuyetDinh[]
+}
+
+// Bản CHÉP của bằng chứng tại thời điểm quyết định.
+model BangChungQuyetDinh {
+  id          Int       @id @default(autoincrement())
+  quyetDinhMa String
+  loai        String
+  moTa        String
+  loaiSo      String
+  nguon       String
+  ngayThu     String
+  quyetDinh   QuyetDinh @relation(fields: [quyetDinhMa], references: [ma])
+}
+
+// loai: 'tiem' | 'tim-kiem'. Với 'tiem', ten là mã tiệm trong TiemTheoDoi.
+model MucTieuThu {
+  ma         String    @id
+  nguon      String
+  ten        String
+  loai       String
+  nong       Boolean   @default(false)
+  tamDung    Boolean   @default(false)
+  lanThuCuoi String?
+  nguonRef   Nguon     @relation(fields: [nguon], references: [ma])
+  luotGoi    LuotGoi[]
+}
+
+// trangThai: 'giu_cho' | 'xong' | 'loi' | 'bi_chan'. Ghi TRƯỚC khi gọi.
+model LuotGoi {
+  id         Int        @id @default(autoincrement())
+  ngay       String
+  nguon      String
+  mucTieu    String
+  trangThai  String
+  luc        DateTime   @default(now())
+  nguonRef   Nguon      @relation(fields: [nguon], references: [ma])
+  mucTieuRef MucTieuThu @relation(fields: [mucTieu], references: [ma])
+}

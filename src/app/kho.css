@@ -1,0 +1,387 @@
+/* Giao diện của kho: nền sáng, chữ hệ thống, menu trái 200 px, nội dung tối đa 1000 px. */
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+body {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #1c2430;
+  background: #f6f7f9;
+}
+a {
+  color: #0b5cad;
+}
+.khung {
+  display: flex;
+  min-height: 100vh;
+}
+.menu {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 200px;
+  padding: 16px 0;
+  background: #ffffff;
+  border-right: 1px solid #dfe3e8;
+  overflow-y: auto;
+}
+.menu .ten-app {
+  display: block;
+  padding: 0 16px 12px;
+  font-weight: 700;
+  color: #1c2430;
+  text-decoration: none;
+}
+.menu .nhom {
+  margin: 14px 16px 4px;
+  font-size: 12px;
+  color: #5b6675;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.menu a.muc {
+  display: block;
+  padding: 6px 16px;
+  color: #1c2430;
+  text-decoration: none;
+  border-left: 3px solid transparent;
+}
+.menu a.muc:hover {
+  background: #f0f3f7;
+}
+.menu a.muc.dang-xem {
+  border-left-color: #0b5cad;
+  background: #eaf2fb;
+  font-weight: 600;
+}
+.noi-dung {
+  margin-left: 200px;
+  padding: 24px 28px 64px;
+  width: 100%;
+  max-width: 1056px;
+  min-width: 0;
+}
+h1 {
+  margin: 0 0 4px;
+  font-size: 24px;
+}
+h2 {
+  margin: 28px 0 8px;
+  font-size: 18px;
+}
+h3 {
+  margin: 16px 0 6px;
+  font-size: 15px;
+}
+.cau-hoi {
+  margin: 0 0 12px;
+  color: #445063;
+}
+.mo {
+  color: #5b6675;
+}
+.nho {
+  font-size: 13px;
+}
+.dau-trang {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.chon-moc {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #445063;
+}
+.bao-moc {
+  margin: 0 0 16px;
+  padding: 8px 12px;
+  background: #fff7e0;
+  border: 1px solid #ecd58a;
+  border-radius: 6px;
+  font-size: 14px;
+}
+.luoi-the {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.the {
+  display: block;
+  padding: 14px 16px;
+  background: #ffffff;
+  border: 1px solid #dfe3e8;
+  border-radius: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+.the:hover {
+  border-color: #0b5cad;
+}
+.the .so {
+  display: block;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.the .nhan {
+  display: block;
+  color: #445063;
+  font-size: 14px;
+}
+.the.can-xem {
+  border-color: #d9822b;
+  background: #fff8ef;
+}
+.hop {
+  margin: 12px 0;
+  padding: 14px 16px;
+  background: #ffffff;
+  border: 1px solid #dfe3e8;
+  border-radius: 8px;
+}
+.rong {
+  margin: 12px 0;
+  padding: 16px;
+  background: #ffffff;
+  border: 1px dashed #b8c0cc;
+  border-radius: 8px;
+}
+.rong p {
+  margin: 0 0 8px;
+}
+table.bang {
+  width: 100%;
+  max-width: 1000px;
+  table-layout: fixed;
+  border-collapse: collapse;
+  background: #ffffff;
+  border: 1px solid #dfe3e8;
+  font-size: 14px;
+}
+table.bang th,
+table.bang td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #eceff3;
+  text-align: left;
+  vertical-align: top;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+table.bang th {
+  background: #f0f3f7;
+  font-weight: 600;
+  color: #2c3848;
+}
+table.bang td.so,
+table.bang th.so {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+table.bang td.xuong-dong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+table.bang tr.loai td {
+  background: #fdf1f0;
+}
+table.bang tr.luu-y td {
+  background: #fff8ef;
+}
+.w-ma {
+  width: 84px;
+}
+.w-ngay {
+  width: 96px;
+}
+.w-so {
+  width: 84px;
+}
+.w-gia {
+  width: 92px;
+}
+.w-nut {
+  width: 150px;
+}
+.w-vua {
+  width: 150px;
+}
+.nhan-the {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 10px;
+  font-size: 12px;
+  background: #e8ecf1;
+  color: #2c3848;
+  white-space: nowrap;
+}
+.nhan-the.tot {
+  background: #dff3e4;
+  color: #17602c;
+}
+.nhan-the.canh-bao {
+  background: #ffe9c7;
+  color: #8a4b00;
+}
+.nhan-the.xau {
+  background: #fbdcda;
+  color: #8f1d14;
+}
+.nhan-the.xanh {
+  background: #dcebfb;
+  color: #0b4a8c;
+}
+form.form-kho {
+  margin: 0;
+}
+.hang-o {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  align-items: flex-end;
+}
+label.o {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 13px;
+  color: #2c3848;
+}
+label.o .goi-y {
+  color: #5b6675;
+  font-size: 12px;
+}
+input[type='text'],
+input[type='number'],
+input[type='date'],
+input[type='month'],
+input[type='file'],
+select,
+textarea {
+  font: inherit;
+  padding: 6px 8px;
+  border: 1px solid #b8c0cc;
+  border-radius: 6px;
+  background: #ffffff;
+  color: inherit;
+  max-width: 100%;
+}
+textarea {
+  width: 100%;
+  font-family: ui-monospace, Consolas, 'Courier New', monospace;
+  font-size: 13px;
+}
+input.ngan {
+  width: 110px;
+}
+input.vua {
+  width: 200px;
+}
+input.dai {
+  width: 320px;
+}
+button,
+a.nut {
+  font: inherit;
+  display: inline-block;
+  padding: 6px 14px;
+  border: 1px solid #0b5cad;
+  border-radius: 6px;
+  background: #0b5cad;
+  color: #ffffff;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+}
+button.phu,
+a.nut.phu {
+  background: #ffffff;
+  color: #0b5cad;
+}
+button.nguy {
+  background: #ffffff;
+  border-color: #b3261e;
+  color: #b3261e;
+}
+button.nho,
+a.nut.nho {
+  padding: 3px 9px;
+  font-size: 13px;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.hang-nut {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 10px;
+}
+.hoi-lai {
+  display: inline-block;
+  padding: 8px 12px;
+  background: #fff8ef;
+  border: 1px solid #ecd58a;
+  border-radius: 6px;
+}
+.bao-loi {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  background: #fdf1f0;
+  border: 1px solid #e6a19b;
+  border-radius: 6px;
+  color: #8f1d14;
+}
+.bao-xong {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  background: #ecf8ef;
+  border: 1px solid #9fd3ad;
+  border-radius: 6px;
+  color: #17602c;
+}
+.bao-xong ul,
+.bao-loi ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+details.gap > summary {
+  cursor: pointer;
+  color: #0b5cad;
+}
+details.gap {
+  margin: 8px 0;
+}
+code {
+  font-family: ui-monospace, Consolas, 'Courier New', monospace;
+  font-size: 13px;
+  background: #eef1f5;
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+.hai-cot {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 900px) {
+  .hai-cot {
+    grid-template-columns: 1fr;
+  }
+}

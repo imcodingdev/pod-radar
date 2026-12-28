@@ -1,0 +1,11 @@
+node_modules/
+.next/
+*.db
+*.db-*
+.env
+.env.*
+!.env.example
+src/generated/prisma/
+next-env.d.ts
+*.tsbuildinfo
+thi-truong-tho/
