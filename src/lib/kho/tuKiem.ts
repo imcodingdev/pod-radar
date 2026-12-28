@@ -232,17 +232,19 @@ export async function chayTuKiem(store: KhoStore, source: FileSource, thuongHieu
   kiem('Thêm tiệm sàn shopify: đọc lại', 'shopify | https://www.vi-du-shop.test', tiemShopify ? `${tiemShopify.san} | ${tiemShopify.maNgoai}` : null)
   await store.luuNguon(nguonThuMacDinh('dataforseo'))
   await store.luuNguon(nguonThuMacDinh('apify'))
+  await store.luuNguon(nguonThuMacDinh('brightdata'))
   const cacTiem = await store.danhSachTiem()
   const mucMoi = [
     kiemTraMucTieu({ ma: 'M03', nguon: 'dataforseo', loai: 'tim-kiem', ten: CUM, nong: false, tamDung: false }, cacTiem),
     kiemTraMucTieu({ ma: 'M04', nguon: 'dataforseo', loai: 'luot-tim', ten: '', nong: false, tamDung: false }, cacTiem),
     kiemTraMucTieu({ ma: 'M05', nguon: 'apify', loai: 'tiem', ten: 'tu-kiem-shopify', nong: false, tamDung: false }, cacTiem),
+    kiemTraMucTieu({ ma: 'M07', nguon: 'brightdata', loai: 'tiem', ten: 'tu-kiem-shopify', nong: false, tamDung: true }, cacTiem),
   ]
   for (const m of mucMoi) {
     if (m.ok) await store.luuMucTieu(m.mucTieu)
   }
   const mucSau = await store.danhSachMucTieu()
-  kiem('Mục tiêu của hai nguồn trả phí: đọc lại', 'M03 dataforseo tim-kiem, M04 dataforseo luot-tim, M05 apify tiem', mucSau.filter((m) => m.nguon !== 'etsy').map((m) => `${m.ma} ${m.nguon} ${m.loai}`).join(', '))
+  kiem('Mục tiêu của ba nguồn trả phí: đọc lại', 'M03 dataforseo tim-kiem, M04 dataforseo luot-tim, M05 apify tiem, M07 brightdata tiem', mucSau.filter((m) => m.nguon !== 'etsy').map((m) => `${m.ma} ${m.nguon} ${m.loai}`).join(', '))
   kiem('Tiệm không khai là Shopify không đặt được làm mục tiêu Apify', 'bị từ chối', kiemTraMucTieu({ ma: 'M06', nguon: 'apify', loai: 'tiem', ten: 'tu-kiem-web', nong: false, tamDung: false }, cacTiem).ok ? 'được nhận' : 'bị từ chối')
   const viecCho = { ma: 'viec-tu-kiem', nguon: 'dataforseo', mucTieu: 'M03', tuKhoa: CUM, ngayDang: '2026-12-08', luc: '2026-12-08T03:00:00.000Z' }
   if (soViec) {
@@ -253,8 +255,8 @@ export async function chayTuKiem(store: KhoStore, source: FileSource, thuongHieu
   }
   const khoi = viewNguonThu(mucSau, [], await store.danhSachNguon(), soViec ? await soViec.danhSach('dataforseo') : [], trangThaiKhoa({}))
   kiem(
-    'Ba khối nguồn thu khi chưa có khoá nào: trần ngày và số mục tiêu',
-    'etsy chưa khoá 6 (2 mục), dataforseo chưa khoá 100 (2 mục), apify chưa khoá 10 (1 mục)',
+    'Bốn khối nguồn thu khi chưa có khoá nào: trần ngày và số mục tiêu',
+    'etsy chưa khoá 6 (2 mục), dataforseo chưa khoá 100 (2 mục), apify chưa khoá 10 (1 mục), brightdata chưa khoá 100 (1 mục)',
     khoi.map((k) => `${k.ma} ${k.khoa.co ? 'có khoá' : 'chưa khoá'} ${k.tran} (${k.soMucTieu} mục)`).join(', '),
   )
   if (soViec) {

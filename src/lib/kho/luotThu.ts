@@ -1,4 +1,5 @@
 import { kiemTraTokenApify, NGUON_APIFY, thuApify, type ApifyTarget } from './apify'
+import { kiemTraKhoaBrightData, NGUON_BRIGHTDATA, thuBrightData, type KhoaBrightData } from './brightdata'
 import { CAU_HINH_KHO } from './cauHinh'
 import { kiemTraKhoaDataForSeo, NGUON_DATAFORSEO, thuDataForSeo, type DataForSeoTarget, type KetQuaThuDataForSeo, type KhoaDataForSeo } from './dataforseo'
 import { kiemTraKhoaEtsy, NGUON_ETSY, type RawWriter } from './etsy'
@@ -7,16 +8,17 @@ import type { HttpFetch, KetQuaThuNguon } from './thuChung'
 import type { MucTieuRecord, NguonRecord, TiemTheoDoiRecord } from './types'
 import { nguonEtsyMacDinh } from './viewKeHoach'
 
-// Ba nguồn thu tự động của kho (Etsy, DataForSEO, Apify): khoá đã có chưa, trần ngày từng nguồn,
-// và lượt thu của hai nguồn trả phí. File thuần: fetch, chỗ ghi file, các sổ đều là tham số.
+// Bốn nguồn thu tự động của kho (Etsy, DataForSEO, Apify, Bright Data): khoá đã có chưa, trần ngày từng nguồn,
+// và lượt thu của các nguồn trả phí. File thuần: fetch, chỗ ghi file, các sổ đều là tham số.
 
-export const CAC_NGUON_THU = [NGUON_ETSY, NGUON_DATAFORSEO, NGUON_APIFY] as const
+export const CAC_NGUON_THU = [NGUON_ETSY, NGUON_DATAFORSEO, NGUON_APIFY, NGUON_BRIGHTDATA] as const
 export type MaNguonThu = (typeof CAC_NGUON_THU)[number]
 
 export const TEN_NGUON_THU: Record<MaNguonThu, string> = {
   etsy: 'Etsy',
   dataforseo: 'DataForSEO',
   apify: 'Apify',
+  brightdata: 'Bright Data',
 }
 
 export function laNguonThu(ma: unknown): ma is MaNguonThu {
@@ -43,6 +45,20 @@ export function nguonThuMacDinh(ma: MaNguonThu): NguonRecord {
       tranLuotNgay: CAU_HINH_KHO.dataforseoTranLuotNgay,
     }
   }
+  if (ma === NGUON_BRIGHTDATA) {
+    return {
+      ...chung,
+      ma,
+      ten: 'Bright Data (shop Shopify đối thủ)',
+      bangChung: 'cua_hang_khac',
+      loaiSo: 'do_duoc',
+      nhip: 'moi_ngay',
+      dieuKhoan:
+        'Thu qua Web Unlocker của Bright Data bằng khoá của chính bạn, đọc danh sách sản phẩm công khai (/products.json) của shop khác; kho không xác nhận điều khoản của từng shop có cho phép hay không. Tự đọc rồi chép câu cho phép và ngày đọc vào đây.',
+      tranLuotNgay: CAU_HINH_KHO.brightdataTranLuotNgay,
+      nghiGiuaLuotMs: CAU_HINH_KHO.brightdataNghiMs,
+    }
+  }
   return {
     ...chung,
     ma,
@@ -62,6 +78,8 @@ export interface BienKhoa {
   DATAFORSEO_LOGIN?: string
   DATAFORSEO_PASSWORD?: string
   APIFY_TOKEN?: string
+  BRIGHTDATA_API_KEY?: string
+  BRIGHTDATA_ZONE?: string
 }
 
 export interface TrangThaiKhoa {
@@ -80,6 +98,7 @@ export function trangThaiKhoa(env: BienKhoa): Record<MaNguonThu, TrangThaiKhoa> 
   const etsy = kiemTraKhoaEtsy(env.ETSY_API_KEY)
   const dfs = kiemTraKhoaDataForSeo(env.DATAFORSEO_LOGIN, env.DATAFORSEO_PASSWORD)
   const apify = kiemTraTokenApify(env.APIFY_TOKEN)
+  const bright = kiemTraKhoaBrightData(env.BRIGHTDATA_API_KEY, env.BRIGHTDATA_ZONE)
   return {
     etsy: { co: etsy === null, saiDang: etsy !== null && coChu(env.ETSY_API_KEY), loi: etsy, bien: ['ETSY_API_KEY'] },
     dataforseo: {
@@ -89,6 +108,12 @@ export function trangThaiKhoa(env: BienKhoa): Record<MaNguonThu, TrangThaiKhoa> 
       bien: ['DATAFORSEO_LOGIN', 'DATAFORSEO_PASSWORD'],
     },
     apify: { co: apify === null, saiDang: false, loi: apify, bien: ['APIFY_TOKEN'] },
+    brightdata: {
+      co: bright === null,
+      saiDang: bright !== null && (coChu(env.BRIGHTDATA_API_KEY) || coChu(env.BRIGHTDATA_ZONE)),
+      loi: bright,
+      bien: ['BRIGHTDATA_API_KEY', 'BRIGHTDATA_ZONE'],
+    },
   }
 }
 
@@ -121,6 +146,7 @@ const DON_VI: Record<MaNguonThu, string> = {
   etsy: 'lượt gọi',
   dataforseo: 'lượt gọi tính tiền',
   apify: 'lần chạy actor',
+  brightdata: 'lượt tải trang',
 }
 
 /** Mỗi nguồn một khối trên trang Kế hoạch thu. Trần và số đã dùng tính riêng từng nguồn. */
@@ -169,10 +195,10 @@ export function mucTieuDataForSeo(mucTieu: MucTieuRecord[]): DataForSeoTarget[] 
     }))
 }
 
-/** Đổi dòng MucTieuThu thành mục tiêu của bộ thu Apify: `ten` là mã tiệm, tên miền nằm ở cột maNgoai của tiệm. */
-export function mucTieuApify(mucTieu: MucTieuRecord[], tiem: TiemTheoDoiRecord[]): ApifyTarget[] {
+/** Đổi dòng MucTieuThu thành mục tiêu của bộ thu đọc shop Shopify (Apify hoặc Bright Data): `ten` là mã tiệm, tên miền nằm ở cột maNgoai của tiệm. */
+export function mucTieuApify(mucTieu: MucTieuRecord[], tiem: TiemTheoDoiRecord[], nguon: string = NGUON_APIFY): ApifyTarget[] {
   return mucTieu
-    .filter((m) => m.nguon === NGUON_APIFY && m.loai === 'tiem' && !m.tamDung)
+    .filter((m) => m.nguon === nguon && m.loai === 'tiem' && !m.tamDung)
     .sort((a, b) => a.ma.localeCompare(b.ma))
     .map((m) => {
       const t = tiem.find((x) => x.ma === m.ten)
@@ -230,6 +256,26 @@ export async function chayLuotThuApify(
   })
 }
 
+/** Một lượt thu Bright Data. Trả null khi chưa có mục tiêu nào đang chạy của nguồn này (không gọi lượt nào). */
+export async function chayLuotThuBrightData(
+  duLieu: DuLieuLuotThuTraPhi,
+  khoa: KhoaBrightData,
+  fetcher: HttpFetch,
+  writer: RawWriter,
+  so: SoLuotGoi,
+  ngay: string,
+  nghi?: (ms: number) => Promise<void>,
+): Promise<KetQuaThuNguon | null> {
+  const targets = mucTieuApify(duLieu.mucTieu, duLieu.tiem, NGUON_BRIGHTDATA)
+  if (targets.length === 0) return null
+  return thuBrightData(targets, khoa, fetcher, writer, so, {
+    ngay,
+    tran: duLieu.nguon?.tranLuotNgay ?? CAU_HINH_KHO.brightdataTranLuotNgay,
+    nghiMs: duLieu.nguon?.nghiGiuaLuotMs,
+    nghi,
+  })
+}
+
 export interface KetQuaMotNguon {
   nguon: MaNguonThu
   ten: string
@@ -268,5 +314,6 @@ export const HUONG_DAN_KHOA = [
   '  ETSY_API_KEY=keystring:shared_secret',
   '  DATAFORSEO_LOGIN=<login API>  và  DATAFORSEO_PASSWORD=<mật khẩu API>',
   '  APIFY_TOKEN=<token>',
+  '  BRIGHTDATA_API_KEY=<API key>  và  BRIGHTDATA_ZONE=<tên zone>',
   'Lấy từng khoá ở đâu: xem mục "Kéo tự động bằng dịch vụ trả phí" trong README.md.',
 ]

@@ -1,0 +1,9 @@
+[Unit]
+Description=Kho POD: thu du lieu moi sang
+
+[Timer]
+OnCalendar=*-*-* 06:00:00 Asia/Ho_Chi_Minh
+Persistent=true
+
+[Install]
+WantedBy=timers.target

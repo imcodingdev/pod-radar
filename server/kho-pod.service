@@ -1,0 +1,21 @@
+[Unit]
+Description=Kho du lieu thi truong POD
+After=network.target
+
+[Service]
+User=khopod
+WorkingDirectory=/opt/kho-pod
+Environment=NODE_ENV=production
+Environment=TZ=Asia/Ho_Chi_Minh
+# Chi nghe trong may. Nguoi ngoai phai di qua Caddy, co HTTPS va mat khau.
+ExecStart=/usr/bin/node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3210
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/opt/kho-pod
+
+[Install]
+WantedBy=multi-user.target

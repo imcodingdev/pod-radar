@@ -1,4 +1,5 @@
 import { chuanHoaTenMien, NGUON_APIFY, SAN_SHOPIFY } from './apify'
+import { NGUON_BRIGHTDATA } from './brightdata'
 import { CAU_HINH_KHO } from './cauHinh'
 import { NGUON_DATAFORSEO } from './dataforseo'
 import { docSoDem, laMa } from './dinhDang'
@@ -60,11 +61,23 @@ export const LOAI_THEO_NGUON: Record<string, Array<{ loai: MucTieuRecord['loai']
     { loai: 'luot-tim', nhan: 'Lượt tìm hằng tháng của mọi cụm tìm đang chạy' },
   ],
   [NGUON_APIFY]: [{ loai: 'tiem', nhan: 'Sản phẩm của một tiệm Shopify' }],
+  [NGUON_BRIGHTDATA]: [{ loai: 'tiem', nhan: 'Sản phẩm của một tiệm Shopify' }],
+}
+
+const NGUON_SHOPIFY = new Set<string>([NGUON_APIFY, NGUON_BRIGHTDATA])
+
+/**
+ * Mục tiêu khác đang thu cùng tiệm Shopify này bằng nguồn kia. Hai nguồn ghi cùng một file của tiệm trong ngày,
+ * nên chạy cả hai là trả tiền hai lần và file sau đè file trước. null = không vướng.
+ */
+export function trungNguonShopify(moi: MucTieuRecord, mucTieu: MucTieuRecord[]): MucTieuRecord | null {
+  if (moi.tamDung || moi.loai !== 'tiem' || !NGUON_SHOPIFY.has(moi.nguon)) return null
+  return mucTieu.find((m) => m.ma !== moi.ma && m.nguon !== moi.nguon && NGUON_SHOPIFY.has(m.nguon) && m.loai === 'tiem' && m.ten === moi.ten && !m.tamDung) ?? null
 }
 
 export interface OMucTieu {
   ma: string
-  /** Nguồn thu: 'etsy' (mặc định), 'dataforseo' hoặc 'apify'. */
+  /** Nguồn thu: 'etsy' (mặc định), 'dataforseo', 'apify' hoặc 'brightdata'. */
   nguon?: string
   loai: string
   /** Với loại tiệm: mã tiệm trong TiemTheoDoi. Với loại tìm kiếm: cụm từ. */
@@ -77,16 +90,17 @@ export type KetQuaKiemMucTieu = { ok: true; mucTieu: MucTieuRecord } | { ok: fal
 
 /**
  * Kiểm form mục tiêu thu. Loại phải hợp với nguồn: Etsy thu tiệm Etsy và cụm tìm; DataForSEO thu cụm tìm
- * Google Shopping và lượt tìm hằng tháng; Apify thu tiệm sàn Shopify đã khai tên miền.
+ * Google Shopping và lượt tìm hằng tháng; Apify và Bright Data thu tiệm sàn Shopify đã khai tên miền.
  */
 export function kiemTraMucTieu(o: OMucTieu, tiem: TiemTheoDoiRecord[]): KetQuaKiemMucTieu {
   const loi = (cau: string): KetQuaKiemMucTieu => ({ ok: false, loi: cau })
   if (!laMa(o.ma)) return loi('Mã mục tiêu chỉ gồm chữ không dấu, số và gạch nối. Ví dụ: M01.')
   const nguon = o.nguon === undefined || o.nguon === '' ? NGUON_ETSY : o.nguon
-  if (!(nguon in LOAI_THEO_NGUON)) return loi('Chọn nguồn thu: Etsy, DataForSEO hoặc Apify.')
+  if (!(nguon in LOAI_THEO_NGUON)) return loi('Chọn nguồn thu: Etsy, DataForSEO, Apify hoặc Bright Data.')
   if (nguon !== NGUON_ETSY) {
+    const tenNguon = nguon === NGUON_BRIGHTDATA ? 'Bright Data' : 'Apify'
     if (!LOAI_THEO_NGUON[nguon].some((x) => x.loai === o.loai)) {
-      return loi(nguon === NGUON_APIFY ? 'Apify chỉ thu sản phẩm của một tiệm Shopify. Chọn loại đó rồi chọn tiệm.' : 'DataForSEO thu hai thứ: trang kết quả Google Shopping của một cụm tìm, hoặc lượt tìm hằng tháng. Chọn một trong hai.')
+      return loi(NGUON_SHOPIFY.has(nguon) ? `${tenNguon} chỉ thu sản phẩm của một tiệm Shopify. Chọn loại đó rồi chọn tiệm.` : 'DataForSEO thu hai thứ: trang kết quả Google Shopping của một cụm tìm, hoặc lượt tìm hằng tháng. Chọn một trong hai.')
     }
     const chung = { ma: o.ma, nguon, nong: o.nong, lanThuCuoi: null, tamDung: o.tamDung }
     if (o.loai === 'luot-tim') return { ok: true, mucTieu: { ...chung, ten: TEN_MUC_LUOT_TIM, loai: 'luot-tim', nong: false } }
@@ -99,7 +113,7 @@ export function kiemTraMucTieu(o: OMucTieu, tiem: TiemTheoDoiRecord[]): KetQuaKi
     const maTiem = o.ten.trim()
     const t = tiem.find((x) => x.ma === maTiem)
     if (!t) return loi('Chọn một tiệm trong danh sách. Chưa có thì thêm tiệm ở trang Tiệm theo dõi trước, nơi bán chọn Shopify.')
-    if (t.san !== SAN_SHOPIFY) return loi(`Tiệm ${t.ten} không khai là tiệm Shopify nên bộ thu Apify không lấy được. Sửa nơi bán của tiệm ở trang Tiệm theo dõi nếu đó đúng là web dựng bằng Shopify.`)
+    if (t.san !== SAN_SHOPIFY) return loi(`Tiệm ${t.ten} không khai là tiệm Shopify nên bộ thu ${tenNguon} không lấy được. Sửa nơi bán của tiệm ở trang Tiệm theo dõi nếu đó đúng là web dựng bằng Shopify.`)
     if (chuanHoaTenMien(t.maNgoai) === null) return loi(`Tiệm ${t.ten} chưa có tên miền shop hợp lệ. Sửa ô địa chỉ web của tiệm ở trang Tiệm theo dõi rồi quay lại.`)
     return { ok: true, mucTieu: { ...chung, ten: t.ma, loai: 'tiem' } }
   }
@@ -179,7 +193,7 @@ export function goiYMucTieu(
   }
   for (const t of tiem) {
     if (t.san !== SAN_SHOPIFY || daCo.has(`tiem|${t.ma.toLowerCase()}`)) continue
-    ra.push({ loai: 'tiem', ten: t.ma, nhan: t.ten, ghiChu: t.maNgoai ? `shop Shopify ${t.maNgoai}, thu bằng Apify` : 'chưa có tên miền shop', nguon: NGUON_APIFY })
+    ra.push({ loai: 'tiem', ten: t.ma, nhan: t.ten, ghiChu: t.maNgoai ? `shop Shopify ${t.maNgoai}, thu bằng Apify hoặc Bright Data` : 'chưa có tên miền shop', nguon: NGUON_APIFY })
   }
   const cacCum = [...new Set([...luotTim.map((x) => x.tuKhoa), ...thuHang.map((x) => x.tuKhoa)])].sort()
   for (const cum of cacCum) {

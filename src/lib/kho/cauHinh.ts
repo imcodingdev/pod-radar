@@ -45,6 +45,15 @@ export const CAU_HINH_KHO = {
   apifyHanMoiLuotMs: 90_000,
   apifyChoMoiLuotGiay: 60,
   apifyHoiLaiMs: 2_000,
+  /** Bộ thu Bright Data: mỗi lượt tải trang là một lượt gọi có ghi sổ. 100 mỗi ngày nằm trong 5.000 lượt miễn phí mỗi tháng. */
+  brightdataTranLuotNgay: 100,
+  brightdataNghiMs: 1_000,
+  brightdataHanMoiLuotMs: 120_000,
+  /** Shopify cho tối đa 250 sản phẩm mỗi trang /products.json. */
+  brightdataSanPhamMoiTrang: 250,
+  brightdataToiDaTrang: 8,
+  /** Số lần thử lại khi Bright Data không mở được trang (lượt hỏng không tính tiền). */
+  brightdataThuLai: 2,
 } as const
 
 export const NGUONG_KHO = CAU_HINH_KHO

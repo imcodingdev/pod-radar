@@ -4,6 +4,7 @@ import { FormMucTieu } from '../../../components/FormMucTieu'
 import { DauTrang, KhoHong, Nhan, ODai, TrangRong } from '../../../components/Khung'
 import { khoWeb } from '../../../lib/db'
 import { NGUON_APIFY, SAN_SHOPIFY } from '../../../lib/kho/apify'
+import { NGUON_BRIGHTDATA } from '../../../lib/kho/brightdata'
 import { CAU_HINH_KHO } from '../../../lib/kho/cauHinh'
 import { NGUON_DATAFORSEO } from '../../../lib/kho/dataforseo'
 import { docMoc, homNay, laNgay, ngayGioHienThi, ngayHienThi, soHienThi } from '../../../lib/kho/dinhDang'
@@ -27,18 +28,20 @@ const CACH_DIEN: Record<string, string> = {
   [NGUON_ETSY]: 'ETSY_API_KEY=keystring:shared_secret',
   [NGUON_DATAFORSEO]: 'DATAFORSEO_LOGIN=… và DATAFORSEO_PASSWORD=… (login và mật khẩu API ở thẻ API Access, không phải mật khẩu tài khoản)',
   [NGUON_APIFY]: 'APIFY_TOKEN=… (Apify Console, mục Settings, thẻ API & Integrations)',
+  [NGUON_BRIGHTDATA]: 'BRIGHTDATA_API_KEY=… và BRIGHTDATA_ZONE=… (API key và tên zone Web Unlocker, ở thẻ Overview của zone)',
 }
 
 const THU_GI: Record<string, string> = {
   [NGUON_ETSY]: 'Sản phẩm của tiệm Etsy và trang kết quả tìm trên Etsy.',
   [NGUON_DATAFORSEO]: 'Trang kết quả Google Shopping của một cụm tìm (ai đang hiện, giá bao nhiêu) và lượt tìm hằng tháng của Google Ads. Trả tiền theo từng lượt gọi.',
   [NGUON_APIFY]: 'Toàn bộ sản phẩm của một shop Shopify đối thủ, qua một actor của bên thứ ba. Trả tiền theo số sản phẩm đọc được.',
+  [NGUON_BRIGHTDATA]: 'Lựa chọn thứ hai cạnh Apify để đọc sản phẩm của shop Shopify đối thủ. Trả tiền theo số trang tải, mỗi trang tới 250 sản phẩm. Mỗi shop chỉ cần một trong hai nguồn.',
 }
 
 function nhanLoai(m: Pick<MucTieuRecord, 'nguon' | 'loai'>): string {
   if (m.loai === 'luot-tim') return 'Lượt tìm hằng tháng'
   if (m.nguon === NGUON_DATAFORSEO) return 'Cụm tìm Google Shopping'
-  if (m.nguon === NGUON_APIFY) return 'Tiệm Shopify'
+  if (m.nguon === NGUON_APIFY || m.nguon === NGUON_BRIGHTDATA) return 'Tiệm Shopify'
   return m.loai === 'tiem' ? 'Tiệm Etsy' : 'Cụm từ Etsy'
 }
 
@@ -182,6 +185,12 @@ export default async function TrangKeHoach({ searchParams }: { searchParams: Tha
                   <input type="text" name="nghiMs" className="ngan" defaultValue={String(k.nghiMs)} required inputMode="numeric" />
                 </label>
               </FormKho>
+              {k.ma === NGUON_BRIGHTDATA ? (
+                <p className="nho mo" style={{ marginBottom: 0 }}>
+                  Mỗi shop tốn một lượt đọc thông tin shop cộng một lượt cho mỗi 250 sản phẩm, tối đa {soHienThi(CAU_HINH_KHO.brightdataToiDaTrang * CAU_HINH_KHO.brightdataSanPhamMoiTrang)} sản
+                  phẩm mỗi shop. Chỉ đọc được shop còn mở danh sách sản phẩm công khai.
+                </p>
+              ) : null}
               {k.ma === NGUON_APIFY ? (
                 <p className="nho mo" style={{ marginBottom: 0 }}>
                   Mỗi lần chạy actor có trần ${CAU_HINH_KHO.apifyTranUsdMoiRun.toFixed(2)} và đọc tối đa {soHienThi(CAU_HINH_KHO.toiDaSanPhamMoiTiem)} sản phẩm mỗi tiệm. Hai số này
@@ -217,7 +226,7 @@ export default async function TrangKeHoach({ searchParams }: { searchParams: Tha
                 <p style={{ marginTop: 0 }}>
                   Lượt này chạy lần lượt: {seChay.map((k) => `${k.ten} (còn ${soHienThi(k.conLai)} ${k.donVi} dưới trần)`).join(', ')}.
                   {CAC_NGUON_THU.length > coKhoa.length ? ` Bỏ qua vì chưa có khoá: ${CAC_NGUON_THU.filter((ma) => !khoa[ma].co).map(tenNguon).join(', ')}.` : ''} Thu xong app tự nạp
-                  các file vừa ghi. DataForSEO và Apify phải chờ dịch vụ chạy xong nên có thể mất vài phút.
+                  các file vừa ghi. DataForSEO, Apify và Bright Data phải chờ dịch vụ chạy xong nên có thể mất vài phút.
                 </p>
                 <FormKho hanhDong={thuNgay} nut="Thu ngay" dangChay="Đang thu, có thể mất vài phút…" />
               </>
@@ -229,7 +238,7 @@ export default async function TrangKeHoach({ searchParams }: { searchParams: Tha
             <TrangRong nut={[{ nhan: 'Thêm mục tiêu', duongDan: '#them' }]}>
               <p>
                 <strong>Chưa có mục tiêu nào.</strong> Mục tiêu là một tiệm hoặc một cụm từ mà bộ thu sẽ tự lấy số: tiệm Etsy và cụm từ Etsy qua khoá Etsy, cụm tìm Google
-                Shopping và lượt tìm qua DataForSEO, tiệm Shopify qua Apify. Tiệm Amazon không thu tự động được: số của các tiệm đó đi qua nhập tay và file CSV.
+                Shopping và lượt tìm qua DataForSEO, tiệm Shopify qua Apify hoặc Bright Data. Tiệm Amazon không thu tự động được: số của các tiệm đó đi qua nhập tay và file CSV.
               </p>
             </TrangRong>
           ) : (

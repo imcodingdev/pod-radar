@@ -2,7 +2,7 @@
 
 Một app chạy trên máy của bạn, dành cho người bán POD (Etsy, Amazon, website riêng). Nó gom về một chỗ những thứ bạn cần để trả lời câu "nên bán gì tiếp": shop đối thủ vừa lên sản phẩm gì, cụm từ nào đang được tìm, sản phẩm nào đang leo hạng, và các quyết định trước của bạn ra kết quả thế nào.
 
-Dữ liệu nằm trên máy bạn. App không gửi gì đi đâu; nó chỉ gọi ra Etsy, DataForSEO hoặc Apify khi bạn đã điền khoá của dịch vụ đó và bấm Thu ngay.
+Dữ liệu nằm trên máy bạn. App không gửi gì đi đâu; nó chỉ gọi ra Etsy, DataForSEO, Apify hoặc Bright Data khi bạn đã điền khoá của dịch vụ đó và bấm Thu ngay.
 
 ## Cài đặt
 
@@ -20,13 +20,13 @@ Chạy lại `cai-dat.cmd` bao nhiêu lần cũng được: lệnh không xoá d
 
 | Bạn theo dõi shop ở đâu | Cách nạp |
 |---|---|
-| Website riêng | Mở shop ở trang Tiệm theo dõi, dán danh sách sản phẩm chép từ Excel hoặc Google Sheets, xem trước, bấm Lưu. Shop dựng bằng Shopify thì có thêm đường tự động qua Apify, xem mục "Kéo tự động bằng dịch vụ trả phí" |
+| Website riêng | Mở shop ở trang Tiệm theo dõi, dán danh sách sản phẩm chép từ Excel hoặc Google Sheets, xem trước, bấm Lưu. Shop dựng bằng Shopify thì có thêm đường tự động qua Apify hoặc Bright Data, xem mục "Kéo tự động bằng dịch vụ trả phí" |
 | Amazon | Tải file CSV lên ở trang Nạp dữ liệu (cột như các file trong `mau/market-en/tiem/`) |
 | Etsy | Nhờ trợ lý AI lấy số từ PodMax rồi dán vào kho: xem `NGUON-PODMAX.md`. Hoặc dán tay, tải CSV như hai dòng trên. Có khoá Etsy thì thêm đường tự động ở trang Kế hoạch thu |
 
 Lượt tìm hằng tháng: tải file CSV xuất từ công cụ từ khoá, hoặc nhập tay ở trang Lượt tìm.
 
-App không tự đọc website của người khác; đường đọc shop Shopify đi qua dịch vụ Apify bằng tài khoản của bạn. Không có đường tự động cho Amazon.
+App không tự đọc website của người khác; đường đọc shop Shopify đi qua dịch vụ Apify hoặc Bright Data bằng tài khoản của bạn. Không có đường tự động cho Amazon.
 
 ### Khoá Etsy
 
@@ -47,9 +47,9 @@ Lưu, tắt kho rồi mở lại. Khoá chỉ nằm trong file `.env` trên máy
 
 ## Kéo tự động bằng dịch vụ trả phí
 
-Hai dịch vụ dưới đây là tuỳ chọn. Bạn tự mở tài khoản, tự trả tiền cho dịch vụ, và điền khoá của chính bạn vào file `.env`. Kho không kèm khoá nào và không thu tiền hộ.
+Ba dịch vụ dưới đây là tuỳ chọn. Muốn đọc shop Shopify đối thủ thì chỉ cần một trong hai: Apify hoặc Bright Data. Bạn tự mở tài khoản, tự trả tiền cho dịch vụ, và điền khoá của chính bạn vào file `.env`. Kho không kèm khoá nào và không thu tiền hộ.
 
-**Hai bộ thu này chưa được chạy với khoá thật.** Chúng viết theo tài liệu của hai dịch vụ đọc ngày 28/12/2026 và chỉ mới thử với dữ liệu giả. Lượt đầu tiên: đặt một mục tiêu, bấm Thu ngay, rồi mở file vừa ghi trong `thi-truong-tho/` bằng Excel và so vài dòng với trang thật trước khi tin số trong kho. Thấy cột trống hoặc số lạ thì báo người hỗ trợ.
+**Các bộ thu này chưa được chạy với khoá thật.** Chúng viết theo tài liệu của từng dịch vụ đọc ngày 28/12/2026 và chỉ mới thử với dữ liệu giả. Lượt đầu tiên: đặt một mục tiêu, bấm Thu ngay, rồi mở file vừa ghi trong `thi-truong-tho/` bằng Excel và so vài dòng với trang thật trước khi tin số trong kho. Thấy cột trống hoặc số lạ thì báo người hỗ trợ.
 
 Giá dưới đây là giá đọc ngày 28/12/2026, xem lại trang giá của dịch vụ trước khi nạp tiền.
 
@@ -94,6 +94,30 @@ Giá (đọc ngày 28/12/2026, xem lại trang giá của dịch vụ): actor t�
 
 Trần mặc định: 0,50 USD cho một lần chạy actor, tối đa 300 sản phẩm mỗi tiệm, 10 lần chạy mỗi ngày. Tiệm có nhiều hơn 300 sản phẩm thì kho báo "file này chưa đủ". Actor chạy hỏng, chạy quá 5 phút, hoặc không trả sản phẩm nào thì kho không ghi file, để tiệm không bị hiểu nhầm là đã gỡ hết hàng; thông báo kèm mã run để bạn xem trên Apify Console.
 
+### Bright Data: lựa chọn thứ hai để đọc shop Shopify
+
+Trả lời cùng câu hỏi với Apify. Chọn cái nào:
+
+| | Apify | Bright Data |
+|---|---|---|
+| Mở tài khoản | Email thường | Cần email doanh nghiệp (không nhận Gmail) và thẻ thanh toán để xác minh |
+| Tính tiền | Theo sản phẩm | Theo trang tải, mỗi trang tới 250 sản phẩm |
+| Số sản phẩm mỗi shop | 300 | 2.000 |
+| Đọc được shop nào | Shop Shopify mà actor đọc được | Chỉ shop còn mở danh sách `/products.json` |
+
+Lấy khoá: ở brightdata.com, tạo một API loại Web Unlocker. Tên đặt lúc tạo chính là tên zone và không đổi được sau đó. Mở thẻ Overview của zone, chép API key và tên zone.
+
+```
+BRIGHTDATA_API_KEY=khoa-cua-ban
+BRIGHTDATA_ZONE=ten-zone-cua-ban
+```
+
+Giá (đọc ngày 28/12/2026, xem lại trang giá của dịch vụ): 5.000 lượt miễn phí mỗi tháng, sau đó 1,5 USD mỗi 1.000 lượt. Một shop 300 sản phẩm tốn 3 lượt: một lượt đọc loại tiền và tổng số sản phẩm, hai lượt tải danh sách.
+
+Đặt mục tiêu như Apify, chọn nguồn Bright Data. Một shop chỉ chạy được bằng một nguồn: muốn chuyển thì bấm "dừng" ở mục tiêu cũ trước.
+
+Trần mặc định: 100 lượt mỗi ngày. Shop không bán bằng USD, shop đóng danh sách sản phẩm, hoặc thiếu một trang bất kỳ thì kho không ghi file và nói lý do.
+
 ### Khi dịch vụ từ chối
 
 Kho dừng nguồn đó và nói rõ nguyên nhân; các nguồn khác vẫn chạy.
@@ -110,6 +134,10 @@ Trần ngày và nhịp nghỉ của từng nguồn sửa ở trang Kế hoạch
 - Số thiếu hiện là "—", không thành 0. Lượt tìm từ hai nguồn đặt cạnh nhau, không cộng.
 - Mỗi file thô chỉ nạp một lần. File thô nằm trong `thi-truong-tho/`.
 
+## Mở kho qua mạng
+
+Muốn mở kho từ điện thoại, cho người khác cùng xem, hoặc để kho tự thu số mỗi sáng khi máy bạn tắt: làm theo [LEN-SERVER.md](LEN-SERVER.md) để cài website và database lên một server Ubuntu, có HTTPS, mật khẩu và sao lưu mỗi đêm. Đừng tự mở cổng của kho ra internet: app không có trang đăng nhập riêng.
+
 ## Sao lưu và chuyển máy
 
 Chép file `dev.db` và thư mục `thi-truong-tho/` là đủ. Sang máy mới: đặt hai thứ đó vào thư mục app rồi chạy `cai-dat.cmd`.
@@ -122,7 +150,7 @@ Nhận bản app mới: chép đè thư mục app (giữ `dev.db`, `.env`, `thi-
 |---|---|
 | `npm run tu-kiem` | Tự kiểm trên một kho tạm, không đụng dữ liệu của bạn |
 | `npm run nap-thi-truong` | Nạp mọi file mới trong `thi-truong-tho/` (cờ `--den`, `--nap-lai`, `--file`) |
-| `npm run thu-thi-truong` | Chạy lần lượt mọi bộ thu có khoá (Etsy, DataForSEO, Apify); nguồn chưa có khoá thì bỏ qua |
+| `npm run thu-thi-truong` | Chạy lần lượt mọi bộ thu có khoá (Etsy, DataForSEO, Apify, Bright Data); nguồn chưa có khoá thì bỏ qua |
 | `npm run gan-co` | Gắn cờ thương hiệu cho cụm từ theo `thi-truong-tho/thuong-hieu.txt` |
 | `npm run xem-bang` | Mở Prisma Studio để xem thẳng các bảng |
 | `npm run dev` | Chạy bản phát triển khi bạn muốn sửa code |
@@ -139,6 +167,7 @@ App dựng bằng Next.js, Prisma và SQLite. Tên bảng, cột và ngưỡng t
 | Bộ thu báo thiếu shared secret | Khoá phải có cả hai phần, cách nhau dấu `:` |
 | Bộ thu báo bị chặn | Etsy trả 403 hoặc 429. Chờ sang ngày hôm sau |
 | DataForSEO báo sai khoá | Dùng API login và API password ở thẻ API Access, không dùng mật khẩu đăng nhập. Sửa `.env` xong thì đóng kho và mở lại `mo-kho.cmd` |
+| Bright Data báo không nhận zone | `BRIGHTDATA_ZONE` phải đúng tên zone Web Unlocker và zone đang bật. Sửa `.env` xong thì đóng kho và mở lại `mo-kho.cmd` |
 | DataForSEO hoặc Apify báo hết tiền | Nạp tiền hoặc xem hạn mức trên trang của dịch vụ, rồi thu lại |
 | Apify báo chưa chạy xong | Mở Apify Console, mục Runs, tìm mã run trong thông báo; hôm sau thu lại |
 

@@ -1,0 +1,19 @@
+[Unit]
+Description=Kho POD: thu du lieu tu cac nguon co khoa roi nap vao kho
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=khopod
+WorkingDirectory=/opt/kho-pod
+Environment=TZ=Asia/Ho_Chi_Minh
+Environment=HOME=/opt/kho-pod
+ExecStart=/usr/bin/npm run --silent thu-thi-truong
+ExecStart=/usr/bin/npm run --silent nap-thi-truong
+TimeoutStartSec=2h
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/opt/kho-pod

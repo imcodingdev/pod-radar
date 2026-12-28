@@ -1,11 +1,13 @@
 import type { PrismaClient } from '../generated/prisma/client'
 import { NGUON_APIFY } from './kho/apify'
+import { NGUON_BRIGHTDATA } from './kho/brightdata'
 import { NGUON_DATAFORSEO } from './kho/dataforseo'
 import { NGUON_ETSY, type EtsyFetch, type RawWriter } from './kho/etsy'
 import { ghiFileTho } from './kho/ghiFile'
 import {
   CAC_NGUON_THU,
   chayLuotThuApify,
+  chayLuotThuBrightData,
   chayLuotThuDataForSeo,
   lyDoBoQua,
   TEN_NGUON_THU,
@@ -23,23 +25,26 @@ import { goiEtsy } from './thuEtsyMayChu'
 // Lượt thu chạy thật của MỌI nguồn có khoá, dùng chung cho lệnh npm run thu-thi-truong và nút "Thu ngay".
 // Cùng với thuEtsyMayChu.ts, đây là chỗ duy nhất trong app chạm tới mạng.
 
-/** Gọi DataForSEO và Apify bằng fetch của Node. */
+/** Gọi DataForSEO, Apify và Bright Data bằng fetch của Node. */
 export const goiHttp: HttpFetch = async (url, init) => {
   const tra = await fetch(url, { method: init.method, headers: init.headers, body: init.body, signal: init.signal })
   return {
     ok: tra.ok,
     status: tra.status,
     json: () => tra.json(),
+    header: (ten) => tra.headers.get(ten),
   }
 }
 
-/** Chỉ lấy bốn biến khoá từ môi trường. Giá trị không được in ra ở bất cứ đâu. */
+/** Chỉ lấy các biến khoá từ môi trường. Giá trị không được in ra ở bất cứ đâu. */
 export function docBienKhoa(env: NodeJS.ProcessEnv = process.env): BienKhoa {
   return {
     ETSY_API_KEY: env.ETSY_API_KEY,
     DATAFORSEO_LOGIN: env.DATAFORSEO_LOGIN,
     DATAFORSEO_PASSWORD: env.DATAFORSEO_PASSWORD,
     APIFY_TOKEN: env.APIFY_TOKEN,
+    BRIGHTDATA_API_KEY: env.BRIGHTDATA_API_KEY,
+    BRIGHTDATA_ZONE: env.BRIGHTDATA_ZONE,
   }
 }
 
@@ -86,6 +91,18 @@ export async function thuMoiNguon(db: PrismaClient, goc: string, env: BienKhoa, 
     [NGUON_APIFY]: async () => {
       const [mucTieu, tiem, nguon] = await Promise.all([store.danhSachMucTieu(), store.danhSachTiem(), store.danhSachNguon()])
       return chayLuotThuApify({ mucTieu, tiem, nguon: nguon.find((x) => x.ma === NGUON_APIFY) ?? null }, env.APIFY_TOKEN, tuyChon.goiHttp ?? goiHttp, writer, so, ngay, tuyChon.nghi, tuyChon.dongHo)
+    },
+    [NGUON_BRIGHTDATA]: async () => {
+      const [mucTieu, tiem, nguon] = await Promise.all([store.danhSachMucTieu(), store.danhSachTiem(), store.danhSachNguon()])
+      return chayLuotThuBrightData(
+        { mucTieu, tiem, nguon: nguon.find((x) => x.ma === NGUON_BRIGHTDATA) ?? null },
+        { apiKey: env.BRIGHTDATA_API_KEY, zone: env.BRIGHTDATA_ZONE },
+        tuyChon.goiHttp ?? goiHttp,
+        writer,
+        so,
+        ngay,
+        tuyChon.nghi,
+      )
     },
   }
 

@@ -1,9 +1,11 @@
-// Phần dùng chung của các bộ thu trả phí (DataForSEO, Apify). File thuần: không tự gọi mạng, không đọc biến môi trường.
+// Phần dùng chung của các bộ thu trả phí (DataForSEO, Apify, Bright Data). File thuần: không tự gọi mạng, không đọc biến môi trường.
 
 export interface HttpTraLoi {
   ok: boolean
   status: number
   json(): Promise<unknown>
+  /** Đọc một header của phản hồi, chỉ bộ thu nào cần mới dùng. */
+  header?(ten: string): string | null
 }
 
 export type HttpFetch = (
@@ -63,7 +65,7 @@ export function cheBiMat(cau: string, biMat: Array<string | undefined>): string 
   return ra
 }
 
-export type KetQuaGoi = { loai: 'tra'; status: number; ok: boolean; than: unknown } | { loai: 'het_gio' } | { loai: 'loi_mang'; lyDo: string }
+export type KetQuaGoi = { loai: 'tra'; status: number; ok: boolean; than: unknown; header: (ten: string) => string } | { loai: 'het_gio' } | { loai: 'loi_mang'; lyDo: string }
 
 /** Một lượt gọi có hạn giờ. Không ném lỗi: lỗi mạng và hết giờ trả về thành kết quả. Thân không phải JSON thì `than` là null. */
 export async function goiCoHan(
@@ -89,7 +91,7 @@ export async function goiCoHan(
     } catch {
       than = null
     }
-    return { loai: 'tra', status: tra.status, ok: tra.ok, than }
+    return { loai: 'tra', status: tra.status, ok: tra.ok, than, header: (ten) => tra.header?.(ten) ?? '' }
   } catch (loi) {
     return { loai: 'loi_mang', lyDo: loi instanceof Error ? loi.message : String(loi) }
   } finally {

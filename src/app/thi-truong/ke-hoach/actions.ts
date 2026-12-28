@@ -7,9 +7,14 @@ import { NGUON_ETSY } from '../../../lib/kho/etsy'
 import { oChu, type KetQuaForm } from '../../../lib/kho/form'
 import { CAC_NGUON_THU, dongBaoCaoNguon, HUONG_DAN_KHOA, laNguonThu, nguonThuMacDinh, TEN_NGUON_THU, trangThaiKhoa } from '../../../lib/kho/luotThu'
 import { napThiTruong } from '../../../lib/kho/nap'
-import { kiemTraMucTieu, kiemTraTran } from '../../../lib/kho/viewKeHoach'
+import { kiemTraMucTieu, kiemTraTran, trungNguonShopify } from '../../../lib/kho/viewKeHoach'
 import { gocTho, khoStore, loiKhongLuongTruoc, nguonFileTho } from '../../../lib/mayChu'
 import { docBienKhoa, thuMoiNguon } from '../../../lib/thuMayChu'
+
+function loiHaiNguon(m: { ma: string; nguon: string }): string {
+  const ten = laNguonThu(m.nguon) ? TEN_NGUON_THU[m.nguon] : m.nguon
+  return `Tiệm này đang được thu bằng ${ten} (mục tiêu ${m.ma}). Chạy cả hai nguồn là trả tiền hai lần cho cùng một shop: bấm "dừng" ở mục ${m.ma} trước.`
+}
 
 /** Thêm hoặc sửa một mục tiêu thu. Mục tiêu đầu tiên của một nguồn kéo theo dòng Nguon mặc định của nguồn đó. */
 export async function luuMucTieu(duLieu: FormData): Promise<KetQuaForm> {
@@ -37,6 +42,8 @@ export async function luuMucTieu(duLieu: FormData): Promise<KetQuaForm> {
     if (cheDo === 'sua' && !cu) return { loi: `Không tìm thấy mục tiêu ${moi.ma}.` }
     const trung = mucTieu.find((m) => m.ma !== moi.ma && m.nguon === moi.nguon && m.loai === moi.loai && m.ten === moi.ten)
     if (trung) return { loi: `Mục tiêu ${trung.ma} đã thu đúng thứ này rồi. Thu hai lần chỉ tốn lượt gọi.` }
+    const nguonKia = trungNguonShopify(moi, mucTieu)
+    if (nguonKia) return { loi: loiHaiNguon(nguonKia) }
     if (laNguonThu(moi.nguon) && !nguon.some((n) => n.ma === moi.nguon)) await store.luuNguon(nguonThuMacDinh(moi.nguon))
     await store.luuMucTieu(moi)
     revalidatePath('/', 'layout')
@@ -52,10 +59,14 @@ export async function doiMucTieu(duLieu: FormData): Promise<KetQuaForm> {
   const cot = oChu(duLieu, 'cot')
   try {
     const store = khoStore()
-    const cu = (await store.danhSachMucTieu()).find((m) => m.ma === ma)
+    const mucTieu = await store.danhSachMucTieu()
+    const cu = mucTieu.find((m) => m.ma === ma)
     if (!cu) return { loi: `Không tìm thấy mục tiêu ${ma}.` }
     if (cot !== 'nong' && cot !== 'tamDung') return { loi: 'Không rõ cần đổi gì.' }
-    await store.luuMucTieu({ ...cu, [cot]: !cu[cot] })
+    const moi = { ...cu, [cot]: !cu[cot] }
+    const nguonKia = trungNguonShopify(moi, mucTieu)
+    if (nguonKia) return { loi: loiHaiNguon(nguonKia) }
+    await store.luuMucTieu(moi)
     revalidatePath('/', 'layout')
     return { xong: 'Đã đổi.' }
   } catch (loi) {

@@ -1,5 +1,5 @@
 // npm run thu-thi-truong [-- --moc 2026-12-28]
-// Chạy lần lượt mọi nguồn thu có khoá trong .env (Etsy, DataForSEO, Apify) cho các mục tiêu tới lượt
+// Chạy lần lượt mọi nguồn thu có khoá trong .env (Etsy, DataForSEO, Apify, Bright Data) cho các mục tiêu tới lượt
 // (bảng MucTieuThu) và GHI FILE THÔ vào thi-truong-tho/. Không ghi thẳng vào kho: chạy npm run nap-thi-truong
 // sau đó để nạp. Nguồn thiếu khoá thì bỏ qua; không nguồn nào có khoá thì in cách điền .env và thoát 0.
 import { join } from 'node:path'

@@ -1,0 +1,6 @@
+[Unit]
+Description=Kho POD: sao luu
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /opt/kho-pod/server/sao-luu.sh

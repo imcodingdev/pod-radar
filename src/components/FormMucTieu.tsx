@@ -43,7 +43,7 @@ export function FormMucTieu({
   const dangChon = nguon.find((n) => n.ma === maNguon) ?? nguon[0]
   // Đổi nguồn mà loại đang chọn không hợp nguồn mới thì về loại đầu tiên của nguồn đó.
   const loai = dangChon.loai.some((x) => x.loai === loaiChon) ? loaiChon : dangChon.loai[0].loai
-  const laShopify = dangChon.ma === 'apify'
+  const laShopify = dangChon.ma === 'apify' || dangChon.ma === 'brightdata'
   const cacTiem = laShopify ? tiemShopify : tiemEtsy
   const tenSan = laShopify ? 'Shopify' : 'Etsy'
   const dungMacDinh = maNguon === nguonMacDinh && loai === loaiMacDinh
@@ -108,7 +108,7 @@ export function FormMucTieu({
       {loai === 'tiem' && cacTiem.length === 0 ? (
         <p className="nho mo" style={{ marginBottom: 0 }}>
           {laShopify
-            ? 'Bộ thu Apify chỉ lấy được tiệm dựng bằng Shopify. Vào trang Tiệm theo dõi, thêm tiệm với nơi bán là Shopify và điền tên miền của shop.'
+            ? 'Nguồn này chỉ lấy được tiệm dựng bằng Shopify. Vào trang Tiệm theo dõi, thêm tiệm với nơi bán là Shopify và điền tên miền của shop.'
             : 'Bộ thu Etsy chỉ lấy được tiệm bán trên Etsy. Vào trang Tiệm theo dõi, thêm tiệm với nơi bán là Etsy và điền đúng tên shop.'}
         </p>
       ) : null}
@@ -124,7 +124,9 @@ export function FormMucTieu({
       ) : null}
       {laShopify && loai === 'tiem' ? (
         <p className="nho mo" style={{ marginBottom: 0 }}>
-          Mỗi lần thu một tiệm là một lần chạy actor tính tiền trên Apify, có trần tiền cho từng lần chạy.
+          {dangChon.ma === 'brightdata'
+            ? 'Mỗi lần thu một tiệm tốn vài lượt tải trang trên Bright Data. Tiệm đang thu bằng Apify thì dừng mục Apify trước.'
+            : 'Mỗi lần thu một tiệm là một lần chạy actor tính tiền trên Apify, có trần tiền cho từng lần chạy.'}
         </p>
       ) : null}
     </FormKho>
