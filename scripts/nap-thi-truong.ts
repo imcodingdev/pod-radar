@@ -5,6 +5,7 @@ import { moKho } from '../src/lib/db'
 import { FileSystemSource } from '../src/lib/kho/fileSource'
 import { napThiTruong, type KetQuaFile } from '../src/lib/kho/nap'
 import { StorePrisma } from '../src/lib/kho/storePrisma'
+import { CHO_NAP_MS, voiKhoa } from '../src/lib/khoaFile'
 
 function giaTriCo(args: string[], ten: string): string | undefined {
   const i = args.indexOf(ten)
@@ -28,11 +29,8 @@ async function main(): Promise<number> {
   const thuMuc = join(process.cwd(), 'thi-truong-tho')
   const db = moKho()
   try {
-    const kq = await napThiTruong(new StorePrisma(db), new FileSystemSource(thuMuc), {
-      den,
-      napLai: args.includes('--nap-lai'),
-      file: giaTriCo(args, '--file'),
-    })
+    const tuyChon = { den, napLai: args.includes('--nap-lai'), file: giaTriCo(args, '--file') }
+    const kq = await voiKhoa(thuMuc, 'nap', () => napThiTruong(new StorePrisma(db), new FileSystemSource(thuMuc), tuyChon), CHO_NAP_MS)
     if (kq.chiTiet.length === 0) {
       console.log(`Không thấy file thô nào trong ${thuMuc}.`)
       return 0

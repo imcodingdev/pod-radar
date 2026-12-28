@@ -111,7 +111,11 @@ interface KetQuaMotFile {
   soDong: number
   soLoai: number
   thongBao: string | null
+  /** Mã sản phẩm có mặt trong file tiệm, kể cả dòng bị loại vì giá. */
+  coMat?: Set<string>
 }
+
+const DANG_DO = 'đang nạp dở'
 
 /** Tạo dòng LanNap cho file, hoặc đặt lại dòng cũ khi --nap-lai. */
 async function moLanNap(
@@ -129,7 +133,7 @@ async function moLanNap(
     soDong: 0,
     soLoai: 0,
     ketQua: 'loi' as KetQuaNap,
-    thongBaoLoi: 'đang nạp dở',
+    thongBaoLoi: DANG_DO,
   }
   if (cu) {
     await store.xoaDongBiLoai(cu.id)
@@ -146,6 +150,12 @@ async function dongLanNap(store: KhoStore, id: number, kq: KetQuaMotFile): Promi
     thongBaoLoi: kq.thongBao,
   })
   return kq
+}
+
+/** Chỉ nhận đường dẫn web: ô này thành link bấm được trên trang. */
+function docDuongDan(o: string | undefined): string | null {
+  const u = docChu(o)
+  return u !== null && /^https?:\/\//i.test(u) ? u : null
 }
 
 async function napTiem(
@@ -188,7 +198,7 @@ async function napTiem(
   const lyDoLo = boQuaKiemLo ? null : soSanhLo(loTruoc, loNay)
   if (lyDoLo) {
     // Giữ lại chờ người xem: không ghi ảnh chụp, không cập nhật SanPhamTiem.
-    return dongLanNap(store, lan.id, { ketQua: 'cho_xem', soDong: 0, soLoai: xau.length, thongBao: lyDoLo })
+    return { ketQua: 'cho_xem', soDong: 0, soLoai: xau.length, thongBao: lyDoLo }
   }
 
   await store.damBaoTiem(maTiem)
@@ -216,7 +226,7 @@ async function napTiem(
       soDanhGia: docSo(d.soDanhGia),
       banChay: docCoKhong(d.banChay),
       luotThich: docSo(d.luotThich),
-      url: docChu(d.url),
+      url: docDuongDan(d.url),
       tienTe: docChu(d.tienTe),
       lanNapId: lan.id,
     }
@@ -252,7 +262,7 @@ async function napTiem(
     daBiet.set(d.maSanPham, moi)
   }
 
-  return dongLanNap(store, lan.id, { ketQua: 'ok', soDong: tot.length, soLoai: xau.length, thongBao: null })
+  return { ketQua: 'ok', soDong: tot.length, soLoai: xau.length, thongBao: null, coMat: new Set(conThay.map((x) => x.d.maSanPham)) }
 }
 
 /**
@@ -294,7 +304,7 @@ async function napTimKiem(store: KhoStore, file: NguonFile, noiDung: string, lan
     })
     soDong += 1
   }
-  return dongLanNap(store, lan.id, { ketQua: 'ok', soDong, soLoai, thongBao: null })
+  return { ketQua: 'ok', soDong, soLoai, thongBao: null }
 }
 
 /** File lượt tìm có thể kèm cột loaiSo (form nhập tay ghi); không có thì là số đo được như bài 6. */
@@ -327,7 +337,7 @@ async function napTuKhoa(store: KhoStore, file: NguonFile, noiDung: string, lan:
     })
     soDong += 1
   }
-  return dongLanNap(store, lan.id, { ketQua: 'ok', soDong, soLoai, thongBao: null })
+  return { ketQua: 'ok', soDong, soLoai, thongBao: null }
 }
 
 function khopFile(file: NguonFile, canTim: string): boolean {
@@ -350,7 +360,9 @@ export async function napThiTruong(store: KhoStore, source: FileSource, options:
     const maBam = bamFile(file, noiDung)
     const cu = await store.timLanNap(file.nguon, maBam)
     const chung = { file: file.duongDan, nguon: file.nguon, ngayThu: file.ngayThu }
-    if (cu && !options.napLai) {
+    // Dòng da_thay: file từng có nội dung này, đổi sang nội dung khác, nay quay lại. Dòng dở: lần nạp trước bị ngắt giữa chừng.
+    const phaiNapLai = cu !== null && (cu.ketQua === 'da_thay' || (cu.ketQua === 'loi' && cu.thongBaoLoi === DANG_DO))
+    if (cu && !options.napLai && !phaiNapLai) {
       tong.boQua += 1
       tong.chiTiet.push({ ...chung, ketQua: 'bo_qua', soDong: cu.soDong, soLoai: cu.soLoai, thongBao: cu.thongBaoLoi })
       continue
@@ -359,7 +371,7 @@ export async function napThiTruong(store: KhoStore, source: FileSource, options:
     const lan = await moLanNap(store, file, maBam, cu)
     let kq: KetQuaMotFile
     if (!laBangSo(noiDung, file.nguon)) {
-      kq = await dongLanNap(store, lan.id, { ketQua: 'loi', soDong: 0, soLoai: 0, thongBao: KHONG_PHAI_BANG_SO })
+      kq = { ketQua: 'loi', soDong: 0, soLoai: 0, thongBao: KHONG_PHAI_BANG_SO }
     } else if (file.nguon === 'tiem') {
       kq = await napTiem(store, file, noiDung, lan)
     } else if (file.nguon === 'tim-kiem') {
@@ -368,6 +380,9 @@ export async function napThiTruong(store: KhoStore, source: FileSource, options:
       kq = await napTuKhoa(store, file, noiDung, lan)
     }
 
+    // Dọn dòng cũ trước khi đóng biên bản: bị ngắt ở đây thì lần sau làm lại cả hai bước.
+    await danhDauLanCu(store, lan.id, file, kq)
+    await dongLanNap(store, lan.id, kq)
     if (kq.ketQua === 'ok') {
       tong.daNap += 1
       if (file.nguon === 'tiem') tong.soDongAnh += kq.soDong
@@ -376,7 +391,6 @@ export async function napThiTruong(store: KhoStore, source: FileSource, options:
     } else {
       tong.loi += 1
     }
-    await danhDauLanCu(store, lan.id, file.nguon, file.duongDan, kq.ketQua)
     tong.chiTiet.push({ ...chung, ketQua: kq.ketQua, soDong: kq.soDong, soLoai: kq.soLoai, thongBao: kq.thongBao })
   }
   return tong
@@ -387,16 +401,43 @@ export const DA_THAY = 'đã thay bằng lần nạp sau của cùng file'
 /**
  * Một file thô đổi nội dung (nhập tay thêm dòng, tải file mới đè lên) thì có mã băm mới và một dòng LanNap mới.
  * Dòng LanNap cũ của cùng file chuyển sang da_thay và bỏ các dòng bị loại của nó, để trang kiểm không đếm hai lần.
+ * Số liệu chỉ có trong nội dung cũ cũng bị gỡ: tải nhầm file rồi tải lại file đúng thì không còn dòng nhầm.
  * Riêng dòng cũ đang ok thì chỉ thay khi lần mới cũng ok: lô mới còn chờ xem thì ảnh chụp cũ vẫn là số đang dùng.
  */
-async function danhDauLanCu(store: KhoStore, idMoi: number, nguon: NguonTho, duongDan: string, ketQuaMoi: KetQuaNap): Promise<void> {
+async function danhDauLanCu(store: KhoStore, idMoi: number, file: NguonFile, kq: KetQuaMotFile): Promise<void> {
   const cu = (await store.danhSachLanNap()).filter(
-    (x) => x.id !== idMoi && x.id < idMoi && x.nguon === nguon && x.file === duongDan && x.ketQua !== 'da_thay',
+    (x) => x.id !== idMoi && x.nguon === file.nguon && x.file === file.duongDan && x.ketQua !== 'da_thay',
   )
   for (const x of cu) {
-    if (x.ketQua === 'ok' && ketQuaMoi !== 'ok') continue
+    if (kq.ketQua !== 'ok' && x.ketQua === 'ok') continue
+    if (kq.ketQua === 'ok') await goSoLieuCu(store, x, kq.coMat ?? new Set())
     await store.xoaDongBiLoai(x.id)
     await store.suaLanNap(x.id, { ketQua: 'da_thay', thongBaoLoi: DA_THAY })
+  }
+}
+
+/** Gỡ các dòng số liệu còn mang mã của lần nạp cũ, và sửa lại mốc thấy đầu, thấy cuối của sản phẩm vừa bị gỡ. */
+async function goSoLieuCu(store: KhoStore, cu: LanNapRecord, coMat: Set<string>): Promise<void> {
+  const daGo = await store.xoaSoLieuLanNap(cu.id)
+  for (const maTiem of new Set(daGo.map((x) => x.maTiem))) {
+    const anh = await store.danhSachAnhChup({ maTiem })
+    const sanPham = new Map((await store.danhSachSanPhamTiem(maTiem)).map((x) => [x.maSanPham, x]))
+    for (const { maSanPham, ngay } of daGo.filter((x) => x.maTiem === maTiem && !coMat.has(x.maSanPham))) {
+      const sp = sanPham.get(maSanPham)
+      if (!sp) continue
+      const cacNgay = anh.filter((x) => x.maSanPham === maSanPham).map((x) => x.ngay).sort()
+      if (cacNgay.length === 0) {
+        await store.xoaSanPhamTiem(maTiem, maSanPham)
+        continue
+      }
+      const lanDauThay = sp.lanDauThay === ngay ? cacNgay[0] : sp.lanDauThay
+      await store.upsertSanPhamTiem({
+        ...sp,
+        lanDauThay,
+        lanChupTruoc: lanDauThay === sp.lanDauThay ? sp.lanChupTruoc : await store.ngayChupLienTruoc(maTiem, lanDauThay),
+        lanCuoiThay: sp.lanCuoiThay === ngay ? cacNgay[cacNgay.length - 1] : sp.lanCuoiThay,
+      })
+    }
   }
 }
 
@@ -423,8 +464,9 @@ export async function chapNhanLo(store: KhoStore, source: FileSource, lanNapId: 
   }
   const lyDo = lan.thongBaoLoi ?? ''
   const kq = await napTiem(store, file, noiDung, lan, true)
+  await danhDauLanCu(store, lan.id, file, kq)
+  await dongLanNap(store, lan.id, kq)
   await store.suaLanNap(lan.id, { thongBaoLoi: `đã chấp nhận lúc ${luc.toISOString()} (${lyDo})` })
-  await danhDauLanCu(store, lan.id, 'tiem', lan.file, kq.ketQua)
   return { ok: true, soDong: kq.soDong, soLoai: kq.soLoai }
 }
 

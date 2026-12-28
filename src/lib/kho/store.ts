@@ -37,6 +37,10 @@ export interface KhoStore {
   /** Dùng khi --nap-lai: xoá các dòng bị loại cũ của file trước khi kiểm lại. */
   xoaDongBiLoai(lanNapId: number): Promise<void>
 
+  /** Xoá mọi dòng ảnh chụp, thứ hạng, lượt tìm còn mang mã lần nạp này. Trả các dòng ảnh chụp đã xoá. */
+  xoaSoLieuLanNap(lanNapId: number): Promise<Array<{ ngay: string; maTiem: string; maSanPham: string }>>
+  xoaSanPhamTiem(maTiem: string, maSanPham: string): Promise<void>
+
   upsertAnhChup(data: AnhChupSanPhamRecord): Promise<AnhChupSanPhamRecord>
   danhSachAnhChup(filter?: LocAnhChup): Promise<AnhChupSanPhamRecord[]>
   /** Ngày chụp liền trước CỦA TIỆM NÀY (không phải "hôm qua" trên lịch). */

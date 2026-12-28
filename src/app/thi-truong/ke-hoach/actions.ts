@@ -8,6 +8,7 @@ import { oChu, type KetQuaForm } from '../../../lib/kho/form'
 import { CAC_NGUON_THU, dongBaoCaoNguon, HUONG_DAN_KHOA, laNguonThu, nguonThuMacDinh, TEN_NGUON_THU, trangThaiKhoa } from '../../../lib/kho/luotThu'
 import { napThiTruong } from '../../../lib/kho/nap'
 import { kiemTraMucTieu, kiemTraTran, trungNguonShopify } from '../../../lib/kho/viewKeHoach'
+import { CHO_NAP_MS, voiKhoa } from '../../../lib/khoaFile'
 import { gocTho, khoStore, loiKhongLuongTruoc, nguonFileTho } from '../../../lib/mayChu'
 import { docBienKhoa, thuMoiNguon } from '../../../lib/thuMayChu'
 
@@ -108,7 +109,7 @@ export async function thuNgay(): Promise<KetQuaForm> {
       return { loi: 'Nguồn có khoá chưa có mục tiêu nào đang chạy. Thêm mục tiêu ở form bên dưới rồi bấm lại.', chiTiet }
     }
     const soFile = daChay.reduce((n, x) => n + (x.kq?.file.length ?? 0), 0)
-    const nap = soFile > 0 ? await napThiTruong(khoStore(), nguonFileTho()) : null
+    const nap = soFile > 0 ? await voiKhoa(gocTho(), 'nap', () => napThiTruong(khoStore(), nguonFileTho()), CHO_NAP_MS) : null
     revalidatePath('/', 'layout')
     if (nap) chiTiet.push(`Đã nạp ${nap.daNap} file mới, ${nap.choXem} lô chờ bạn xem, ${nap.loi} file hỏng.`)
     const biChan = daChay.filter((x) => x.kq?.trangThai === 'bi_chan').map((x) => x.ten)

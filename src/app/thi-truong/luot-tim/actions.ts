@@ -6,6 +6,7 @@ import { oChu, type KetQuaForm } from '../../../lib/kho/form'
 import { docFileTho, ghiFileTho } from '../../../lib/kho/ghiFile'
 import { laBangSo, napThiTruong } from '../../../lib/kho/nap'
 import { duongDanFileLuotTim, gopFileLuotTim, kiemTraLuotTimNhap } from '../../../lib/kho/viewLuotTim'
+import { CHO_NAP_MS, voiKhoa } from '../../../lib/khoaFile'
 import { gocTho, khoStore, loiKhongLuongTruoc, nguonFileTho } from '../../../lib/mayChu'
 
 /**
@@ -13,6 +14,14 @@ import { gocTho, khoStore, loiKhongLuongTruoc, nguonFileTho } from '../../../lib
  * gộp vào file nhập tay của hôm nay (cùng cụm cùng tháng thì thay), rồi nạp lại file đó.
  */
 export async function themLuotTim(duLieu: FormData): Promise<KetQuaForm> {
+  try {
+    return await voiKhoa(gocTho(), 'nap', () => ghiLuotTim(duLieu), CHO_NAP_MS)
+  } catch (loi) {
+    return { loi: loiKhongLuongTruoc('Lưu lượt tìm', loi) }
+  }
+}
+
+async function ghiLuotTim(duLieu: FormData): Promise<KetQuaForm> {
   const kiem = kiemTraLuotTimNhap({
     tuKhoa: oChu(duLieu, 'tuKhoa'),
     nguon: oChu(duLieu, 'nguon'),

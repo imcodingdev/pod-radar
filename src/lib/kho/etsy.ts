@@ -202,7 +202,10 @@ export async function thuEtsy(
     const maTiem = t.maTiem ?? slugHoa(t.ten)
     const tim = await goiMotLuot(t, `${goc}/shops?shop_name=${encodeURIComponent(tenShop)}`)
     if (tim.loai !== 'ok') return tim.loai
-    const shopId = mang(tim.than.results)[0]?.shop_id
+    // Etsy có thể trả tên gần giống trước: chỉ nhận đúng tên shop.
+    const ds = mang(tim.than.results)
+    const shop = ds.find((s) => chu(s.shop_name).toLowerCase() === tenShop.toLowerCase()) ?? ds.find((s) => s.shop_name === undefined)
+    const shopId = shop?.shop_id
     if (shopId === undefined || shopId === null) {
       kq.thongBao.push(`${t.ten}: Etsy không có shop nào tên "${tenShop}". Bỏ mục này.`)
       return 'loi'
@@ -247,11 +250,16 @@ export async function thuEtsy(
     const url = `${goc}/listings/active?keywords=${encodeURIComponent(t.ten)}&limit=${trang}&sort_on=score`
     const luot = await goiMotLuot(t, url)
     if (luot.loai !== 'ok') return luot.loai
-    const csv = mang(luot.than.results)
+    const dong = mang(luot.than.results)
       .slice(0, trang)
-      .map((r, i) => ({
+      .map((r, i) => ({ r, viTri: i + 1 })) // thứ tự API trả về
+    // File tìm kiếm không có cột tiền tệ: giá không phải USD mà ghi vào thì thành số sai.
+    const usd = dong.filter(({ r }) => !laDoiTuong(r.price) || chu(r.price.currency_code || 'USD') === 'USD')
+    if (usd.length < dong.length) kq.thongBao.push(`"${t.ten}": bỏ ${dong.length - usd.length} dòng giá không tính bằng USD.`)
+    const csv = usd
+      .map(({ r, viTri }) => ({
         tuKhoa: t.ten,
-        viTri: i + 1, // thứ tự API trả về
+        viTri,
         maSanPham: chu(r.listing_id),
         maTiem: chu(r.shop_id),
         ten: chu(r.title),

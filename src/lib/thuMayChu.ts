@@ -20,6 +20,7 @@ import { soCuaNguon } from './kho/nganSach'
 import { SoLuotGoiPrisma, SoViecChoPrisma, StorePrisma } from './kho/storePrisma'
 import type { HttpFetch, KetQuaThuNguon } from './kho/thuChung'
 import { chayLuotThuEtsy } from './kho/viewKeHoach'
+import { voiKhoa } from './khoaFile'
 import { goiEtsy } from './thuEtsyMayChu'
 
 // Lượt thu chạy thật của MỌI nguồn có khoá, dùng chung cho lệnh npm run thu-thi-truong và nút "Thu ngay".
@@ -59,9 +60,13 @@ export interface TuyChonThuMoiNguon {
 /**
  * Thu lần lượt mọi nguồn có khoá của ngày `ngay` và ghi file thô vào `goc` (thi-truong-tho/).
  * Nguồn thiếu khoá bị bỏ qua kèm lý do. Một nguồn bị từ chối hay vấp lỗi không làm dừng nguồn khác.
- * Trần ngày tính riêng từng nguồn.
+ * Trần ngày tính riêng từng nguồn. Cả kho chỉ chạy một lượt thu một lúc: đang có lượt khác thì ném DangBan.
  */
-export async function thuMoiNguon(db: PrismaClient, goc: string, env: BienKhoa, ngay: string, tuyChon: TuyChonThuMoiNguon = {}): Promise<KetQuaMotNguon[]> {
+export function thuMoiNguon(db: PrismaClient, goc: string, env: BienKhoa, ngay: string, tuyChon: TuyChonThuMoiNguon = {}): Promise<KetQuaMotNguon[]> {
+  return voiKhoa(goc, 'thu', () => thuTungNguon(db, goc, env, ngay, tuyChon))
+}
+
+async function thuTungNguon(db: PrismaClient, goc: string, env: BienKhoa, ngay: string, tuyChon: TuyChonThuMoiNguon): Promise<KetQuaMotNguon[]> {
   const khoa = trangThaiKhoa(env)
   const store = new StorePrisma(db)
   const so = new SoLuotGoiPrisma(db)

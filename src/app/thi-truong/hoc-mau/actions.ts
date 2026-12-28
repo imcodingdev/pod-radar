@@ -5,9 +5,10 @@ import type { KetQuaForm } from '../../../lib/kho/form'
 import { ghiFileTho } from '../../../lib/kho/ghiFile'
 import { ganCoMoiCum } from '../../../lib/kho/phanTich'
 import { chuanHoaThuongHieu } from '../../../lib/kho/viewThuHang'
-import { gocApp, khoStore, loiKhongLuongTruoc } from '../../../lib/mayChu'
+import { gocTho, khoStore, loiKhongLuongTruoc } from '../../../lib/mayChu'
+import { fileThuongHieu } from '../../../lib/thuongHieuFile'
 
-/** Lưu danh sách thương hiệu vào thuong-hieu.txt ở gốc app rồi gắn lại cờ cho mọi cụm từ (như npm run gan-co). */
+/** Lưu danh sách thương hiệu vào thi-truong-tho/thuong-hieu.txt rồi gắn lại cờ cho mọi cụm từ (như npm run gan-co). */
 export async function luuThuongHieu(duLieu: FormData): Promise<KetQuaForm> {
   const vanBan = duLieu.get('danhSach')
   if (typeof vanBan !== 'string') return { loi: 'Không đọc được danh sách.' }
@@ -15,7 +16,8 @@ export async function luuThuongHieu(duLieu: FormData): Promise<KetQuaForm> {
   const { danhSach, noiDung } = chuanHoaThuongHieu(vanBan)
   if (danhSach.some((x) => x.length > 80)) return { loi: 'Có dòng dài quá 80 ký tự. Mỗi dòng chỉ một tên thương hiệu.' }
   try {
-    await ghiFileTho(gocApp(), 'thuong-hieu.txt', noiDung)
+    await fileThuongHieu(process.cwd()) // dời file kiểu cũ ở gốc app, để nó không đè lại bản sắp ghi
+    await ghiFileTho(gocTho(), 'thuong-hieu.txt', noiDung)
     const store = khoStore()
     const kq = ganCoMoiCum(await store.danhSachLuotTim(), await store.danhSachThuHang(), danhSach, await store.danhSachTuKhoaCo())
     for (const dong of kq.dong) {

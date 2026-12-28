@@ -8,15 +8,15 @@ Dữ liệu nằm trên máy bạn. App không gửi gì đi đâu; nó chỉ g�
 
 Cần Windows 10 trở lên và Node.js 24 LTS (tải ở nodejs.org).
 
-1. Đặt thư mục này ở đường dẫn ngắn, không dấu, ví dụ `C:\kho-pod`. Đừng đặt trong OneDrive hay thư mục đang đồng bộ.
-2. Bấm đúp `cai-dat.cmd`. Lệnh cài thư viện, tạo bảng, tự kiểm bằng bộ file mẫu, rồi dựng bản chạy. Chờ dòng `Kho đã cài xong và qua tự kiểm.`
-3. Bấm đúp `mo-kho.cmd`. Trình duyệt mở `http://localhost:3210`. Đóng cửa sổ đen là tắt kho.
+1. Tải về: trên trang GitHub này bấm **Code → Download ZIP**, giải nén, rồi đặt thư mục ở đường dẫn ngắn, không dấu, ví dụ `C:\kho-pod`. Đừng đặt trong OneDrive hay thư mục đang đồng bộ.
+2. Bấm đúp `cai-dat.cmd`. Windows hỏi vì file tải từ mạng thì bấm **More info → Run anyway**. Lệnh cài thư viện, tạo bảng, tự kiểm bằng bộ file mẫu, rồi dựng bản chạy. Chờ dòng `Kho đã cài xong và qua tự kiểm.`
+3. Bấm đúp `mo-kho.cmd`. Trình duyệt mở `http://localhost:3210`. Đóng cửa sổ đen là tắt kho. Chỉ máy này mở được kho, máy khác chung Wi-Fi thì không.
 
 Máy Mac hoặc Linux: `node scripts/cai-dat.mjs`, rồi `node scripts/mo-kho.mjs`.
 
 Chạy lại `cai-dat.cmd` bao nhiêu lần cũng được: lệnh không xoá dữ liệu và không ghi đè file `.env`.
 
-## Ba đường nạp dữ liệu
+## Các đường nạp dữ liệu
 
 | Bạn theo dõi shop ở đâu | Cách nạp |
 |---|---|

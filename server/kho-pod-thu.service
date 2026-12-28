@@ -9,7 +9,8 @@ User=khopod
 WorkingDirectory=/opt/kho-pod
 Environment=TZ=Asia/Ho_Chi_Minh
 Environment=HOME=/opt/kho-pod
-ExecStart=/usr/bin/npm run --silent thu-thi-truong
+# Dau tru: mot nguon loi van nap cac file da thu duoc.
+ExecStart=-/usr/bin/npm run --silent thu-thi-truong
 ExecStart=/usr/bin/npm run --silent nap-thi-truong
 TimeoutStartSec=2h
 NoNewPrivileges=true

@@ -5,6 +5,7 @@ import { laBangSo, napThiTruong, type KetQuaFile } from './kho/nap'
 import { duongDanFileTiem, gopFileTiem, type DongDan } from './kho/nhapTay'
 import type { KhoStore } from './kho/store'
 import type { FileSource } from './kho/types'
+import { CHO_NAP_MS, voiKhoa } from './khoaFile'
 
 // Đường đi chung của nhập tay: gộp vào file thô của hôm nay rồi gọi đúng bộ nạp. Không ghi thẳng bảng.
 
@@ -46,6 +47,10 @@ export async function luuDongNhapTay(
   const tiem = await store.timTiem(maTiem)
   if (!tiem) return { loi: `Kho chưa có tiệm mang mã ${maTiem}. Thêm tiệm trước rồi nhập sản phẩm.` }
 
+  return voiKhoa(goc, 'nap', () => gopRoiNap(store, source, goc, maTiem, ghi, ngay), CHO_NAP_MS)
+}
+
+async function gopRoiNap(store: KhoStore, source: FileSource, goc: string, maTiem: string, ghi: DongDan[], ngay: string): Promise<KetQuaForm> {
   const duongDan = duongDanFileTiem(ngay, maTiem)
   let cu = await docFileTho(goc, duongDan)
   if (cu !== null && !laBangSo(cu, 'tiem')) cu = null // file hỏng của hôm nay: thay bằng file mới

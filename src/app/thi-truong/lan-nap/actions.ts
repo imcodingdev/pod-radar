@@ -7,6 +7,7 @@ import { ghiFileTho } from '../../../lib/kho/ghiFile'
 import { chapNhanLo, napThiTruong, tuChoiLo, type KetQuaFile } from '../../../lib/kho/nap'
 import { duongDanTaiLen, kiemTieuDe } from '../../../lib/kho/taiFile'
 import type { NguonTho } from '../../../lib/kho/types'
+import { CHO_NAP_MS, voiKhoa } from '../../../lib/khoaFile'
 import { gocTho, khoStore, loiKhongLuongTruoc, nguonFileTho } from '../../../lib/mayChu'
 import { cauBaoSauNap } from '../../../lib/nhapTayMayChu'
 
@@ -19,7 +20,7 @@ function motDong(x: KetQuaFile): string {
 /** Nút "Nạp ngay": chạy bộ nạp trên toàn bộ thư mục thi-truong-tho/, như lệnh npm run nap-thi-truong. */
 export async function napNgay(): Promise<KetQuaForm> {
   try {
-    const kq = await napThiTruong(khoStore(), nguonFileTho())
+    const kq = await voiKhoa(gocTho(), 'nap', () => napThiTruong(khoStore(), nguonFileTho()), CHO_NAP_MS)
     revalidatePath('/', 'layout')
     if (kq.chiTiet.length === 0) {
       return { xong: 'Thư mục thi-truong-tho chưa có file nào. Tải file lên ở form bên dưới, hoặc nhập tay ở trang của từng tiệm.' }
@@ -69,8 +70,15 @@ export async function taiFile(duLieu: FormData): Promise<KetQuaForm> {
     if (nguon === 'tiem' && !(await store.timTiem(maTiem))) {
       return { loi: `Kho chưa có tiệm mang mã ${maTiem}. Thêm tiệm ở trang Tiệm theo dõi trước.` }
     }
-    await ghiFileTho(gocTho(), dich.duongDan, noiDung)
-    const kq = await napThiTruong(store, nguonFileTho(), { file: dich.duongDan })
+    const kq = await voiKhoa(
+      gocTho(),
+      'nap',
+      async () => {
+        await ghiFileTho(gocTho(), dich.duongDan, noiDung)
+        return napThiTruong(store, nguonFileTho(), { file: dich.duongDan })
+      },
+      CHO_NAP_MS,
+    )
     revalidatePath('/', 'layout')
     return cauBaoSauNap(kq.chiTiet[0])
   } catch (loi) {
@@ -87,7 +95,7 @@ export async function chapNhan(duLieu: FormData): Promise<KetQuaForm> {
   const id = docId(duLieu)
   if (id === null) return { loi: 'Không rõ lô nào cần chấp nhận.' }
   try {
-    const kq = await chapNhanLo(khoStore(), nguonFileTho(), id)
+    const kq = await voiKhoa(gocTho(), 'nap', () => chapNhanLo(khoStore(), nguonFileTho(), id), CHO_NAP_MS)
     revalidatePath('/', 'layout')
     if (!kq.ok) return { loi: kq.loi }
     return { xong: `Đã chấp nhận: ${kq.soDong} dòng vào ảnh chụp, ${kq.soLoai} dòng bị loại.` }
@@ -100,7 +108,7 @@ export async function tuChoi(duLieu: FormData): Promise<KetQuaForm> {
   const id = docId(duLieu)
   if (id === null) return { loi: 'Không rõ lô nào cần từ chối.' }
   try {
-    const kq = await tuChoiLo(khoStore(), id)
+    const kq = await voiKhoa(gocTho(), 'nap', () => tuChoiLo(khoStore(), id), CHO_NAP_MS)
     revalidatePath('/', 'layout')
     if (!kq.ok) return { loi: kq.loi }
     return { xong: 'Đã từ chối: không dòng nào của lô này vào ảnh chụp.' }

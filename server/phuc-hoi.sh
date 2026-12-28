@@ -20,6 +20,7 @@ cp "$TAM/dev.db" "$APP/dev.db"
 if [ -d "$TAM/thi-truong-tho" ]; then
   rm -rf "$APP/thi-truong-tho"
   cp -r "$TAM/thi-truong-tho" "$APP/thi-truong-tho"
+  rm -f "$APP"/thi-truong-tho/.khoa-*
 fi
 chown -R khopod:khopod "$APP/dev.db" "$APP/thi-truong-tho" 2>/dev/null || true
 # Gói từ bản app cũ hơn: áp các bảng còn thiếu.

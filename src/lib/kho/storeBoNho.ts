@@ -103,6 +103,18 @@ export class StoreBoNho implements KhoStore {
     this.dongBiLoai = this.dongBiLoai.filter((x) => x.lanNapId !== lanNapId)
   }
 
+  async xoaSoLieuLanNap(lanNapId: number) {
+    const go = this.anhChup.filter((x) => x.lanNapId === lanNapId)
+    this.anhChup = this.anhChup.filter((x) => x.lanNapId !== lanNapId)
+    this.thuHang = this.thuHang.filter((x) => x.lanNapId !== lanNapId)
+    this.luotTim = this.luotTim.filter((x) => x.lanNapId !== lanNapId)
+    return go.map(({ ngay, maTiem, maSanPham }) => ({ ngay, maTiem, maSanPham }))
+  }
+
+  async xoaSanPhamTiem(maTiem: string, maSanPham: string) {
+    this.sanPhamTiem = this.sanPhamTiem.filter((x) => x.maTiem !== maTiem || x.maSanPham !== maSanPham)
+  }
+
   async upsertAnhChup(data: AnhChupSanPhamRecord) {
     const i = this.anhChup.findIndex(
       (x) => x.ngay === data.ngay && x.maTiem === data.maTiem && x.maSanPham === data.maSanPham,

@@ -165,6 +165,20 @@ export class StorePrisma implements KhoStore {
     await this.db.dongBiLoai.deleteMany({ where: { lanNapId } })
   }
 
+  async xoaSoLieuLanNap(lanNapId: number) {
+    const go = await this.db.anhChupSanPham.findMany({ where: { lanNapId }, select: { ngay: true, maTiem: true, maSanPham: true } })
+    await this.db.$transaction([
+      this.db.anhChupSanPham.deleteMany({ where: { lanNapId } }),
+      this.db.thuHang.deleteMany({ where: { lanNapId } }),
+      this.db.luotTim.deleteMany({ where: { lanNapId } }),
+    ])
+    return go
+  }
+
+  async xoaSanPhamTiem(maTiem: string, maSanPham: string) {
+    await this.db.sanPhamTiem.deleteMany({ where: { maTiem, maSanPham } })
+  }
+
   async upsertAnhChup(data: AnhChupSanPhamRecord): Promise<AnhChupSanPhamRecord> {
     return this.db.anhChupSanPham.upsert({
       where: { ngay_maTiem_maSanPham: { ngay: data.ngay, maTiem: data.maTiem, maSanPham: data.maSanPham } },

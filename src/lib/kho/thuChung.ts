@@ -65,7 +65,14 @@ export function cheBiMat(cau: string, biMat: Array<string | undefined>): string 
   return ra
 }
 
-export type KetQuaGoi = { loai: 'tra'; status: number; ok: boolean; than: unknown; header: (ten: string) => string } | { loai: 'het_gio' } | { loai: 'loi_mang'; lyDo: string }
+export type KetQuaGoi = { loai: 'tra'; status: number; ok: boolean; than: unknown; header: (ten: string) => string } | { loai: 'het_gio' } | { loai: 'loi_mang'; lyDo: string; chuaGui: boolean }
+
+/** Lỗi trước khi nối được tới dịch vụ (mất mạng, sai DNS): chắc chắn yêu cầu chưa tới nơi, chưa tính tiền. */
+function laChuaGui(loi: unknown): boolean {
+  const nguon = loi instanceof Error && loi.cause !== undefined ? loi.cause : loi
+  const ma = laDoiTuong(nguon) || nguon instanceof Error ? chu((nguon as { code?: unknown }).code) : ''
+  return ['ENOTFOUND', 'EAI_AGAIN', 'ECONNREFUSED', 'ENETUNREACH', 'EHOSTUNREACH', 'UND_ERR_CONNECT_TIMEOUT'].includes(ma)
+}
 
 /** Một lượt gọi có hạn giờ. Không ném lỗi: lỗi mạng và hết giờ trả về thành kết quả. Thân không phải JSON thì `than` là null. */
 export async function goiCoHan(
@@ -93,7 +100,7 @@ export async function goiCoHan(
     }
     return { loai: 'tra', status: tra.status, ok: tra.ok, than, header: (ten) => tra.header?.(ten) ?? '' }
   } catch (loi) {
-    return { loai: 'loi_mang', lyDo: loi instanceof Error ? loi.message : String(loi) }
+    return { loai: 'loi_mang', lyDo: loi instanceof Error ? loi.message : String(loi), chuaGui: laChuaGui(loi) }
   } finally {
     if (henGio) clearTimeout(henGio)
   }

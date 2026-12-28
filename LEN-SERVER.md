@@ -53,14 +53,14 @@ Kiểm: mở PowerShell, gõ `nslookup kho.ten-shop.com`. Thấy đúng IP của
 1. Đóng cửa sổ đen đang chạy kho.
 2. Bấm đúp `dong-goi.cmd`.
 
-Hai file hiện ra **bên cạnh** thư mục kho:
+Hai file hiện ra trong thư mục `goi-len-server` nằm trong thư mục kho:
 
 - `kho-pod-ma-nguon.tgz`: app, không có dữ liệu và khoá.
 - `kho-pod-du-lieu.tgz`: `dev.db` và `thi-truong-tho`, không có khoá.
 
 ## Bước 3: Chép lên server
 
-Mở PowerShell ở thư mục chứa hai file đó:
+Mở PowerShell ở thư mục `goi-len-server`:
 
 ```powershell
 scp kho-pod-ma-nguon.tgz kho-pod-du-lieu.tgz root@IP-SERVER:/root/
@@ -163,7 +163,7 @@ Bấm `dong-goi.cmd` trong thư mục bản mới, chép riêng `kho-pod-ma-nguo
 sudo bash /opt/kho-pod/server/cap-nhat.sh /root/kho-pod-ma-nguon.tgz
 ```
 
-Lệnh sao lưu trước, giữ nguyên dữ liệu, khoá và mật khẩu trang. Kho tạm nghỉ vài phút trong lúc cập nhật. Bản mới có lỗi thì chạy lại lệnh này với gói cũ trong `/var/backups/kho-pod/ma-nguon-*.tgz`, hoặc với gói bạn đã dùng lúc cài.
+Lệnh sao lưu trước, giữ nguyên dữ liệu, khoá và mật khẩu trang. Kho tạm nghỉ vài phút trong lúc cập nhật. Bản đang chạy được cất vào `/var/backups/kho-pod/ma-nguon-*.tgz` trước khi thay; bản mới có lỗi thì chạy lại lệnh này với gói đó để quay về.
 
 ## Lỗi hay gặp
 

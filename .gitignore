@@ -9,3 +9,6 @@ src/generated/prisma/
 next-env.d.ts
 *.tsbuildinfo
 thi-truong-tho/
+goi-len-server/
+thuong-hieu.txt
+!mau/**/thuong-hieu.txt

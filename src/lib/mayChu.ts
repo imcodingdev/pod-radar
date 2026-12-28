@@ -1,8 +1,9 @@
-import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { connection } from 'next/server'
 import { khoWeb } from './db'
+import { DangBan } from './khoaFile'
+import { fileThuongHieu } from './thuongHieuFile'
 import { FileSystemSource } from './kho/fileSource'
 import { docDanhSachThuongHieu } from './kho/phanTich'
 import { StorePrisma } from './kho/storePrisma'
@@ -36,19 +37,13 @@ export async function docKho<T>(doc: (store: StorePrisma) => Promise<T>): Promis
   }
 }
 
-/** Thư mục gốc của app: nơi đặt thuong-hieu.txt như bài 8. */
-export function gocApp(): string {
-  return process.cwd()
-}
-
 /**
- * Danh sách thương hiệu đang dùng. Ưu tiên thuong-hieu.txt ở gốc app (form sửa ghi vào đây),
- * rồi tới thi-truong-tho/thuong-hieu.txt (bộ mẫu đặt ở đó). Giống lệnh npm run gan-co.
+ * Danh sách thương hiệu đang dùng, ở thi-truong-tho/thuong-hieu.txt. Giống lệnh npm run gan-co.
  */
 export async function docThuongHieu(): Promise<{ danhSach: string[]; coFile: boolean }> {
-  const noi = [join(gocApp(), 'thuong-hieu.txt'), join(gocTho(), 'thuong-hieu.txt')].find((p) => existsSync(p))
-  if (!noi) return { danhSach: [], coFile: false }
   try {
+    const noi = await fileThuongHieu(process.cwd())
+    if (!noi) return { danhSach: [], coFile: false }
     return { danhSach: docDanhSachThuongHieu(await readFile(noi, 'utf8')), coFile: true }
   } catch {
     return { danhSach: [], coFile: false }
@@ -57,6 +52,7 @@ export async function docThuongHieu(): Promise<{ danhSach: string[]; coFile: boo
 
 /** Câu báo cho người dùng khi một thao tác ghi vấp lỗi không lường trước. Chi tiết nằm trong cửa sổ đang chạy app. */
 export function loiKhongLuongTruoc(viec: string, loi: unknown): string {
+  if (loi instanceof DangBan) return loi.message
   console.error(`${viec} không xong:`, loi)
   const ma = typeof loi === 'object' && loi !== null && 'code' in loi ? String((loi as { code: unknown }).code) : ''
   if (ma === 'EPERM' || ma === 'EBUSY' || ma === 'EACCES') {

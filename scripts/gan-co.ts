@@ -1,23 +1,17 @@
 // npm run gan-co
 // Đọc thuong-hieu.txt, gắn cờ thuong_hieu cho mọi cụm từ khớp NGUYÊN TỪ, các cụm khác là sach.
-import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
-import { join } from 'node:path'
 import { moKho } from '../src/lib/db'
 import { docDanhSachThuongHieu, ganCoMoiCum } from '../src/lib/kho/phanTich'
 import { StorePrisma } from '../src/lib/kho/storePrisma'
-
-/** Bài 8 đặt file ở gốc project; bộ mẫu đặt trong thi-truong-tho/. Nhận cả hai, ưu tiên gốc project. */
-function timFileThuongHieu(): string | null {
-  const noi = [join(process.cwd(), 'thuong-hieu.txt'), join(process.cwd(), 'thi-truong-tho', 'thuong-hieu.txt')]
-  return noi.find((p) => existsSync(p)) ?? null
-}
+import { fileThuongHieu } from '../src/lib/thuongHieuFile'
 
 async function main(): Promise<number> {
-  const file = timFileThuongHieu()
+  // Bài 8 đặt file ở gốc project: thấy thì dời vào thi-truong-tho/ để đi theo sao lưu.
+  const file = await fileThuongHieu(process.cwd())
   if (!file) {
     console.error(
-      'Không thấy thuong-hieu.txt ở gốc project hay trong thi-truong-tho/. ' +
+      'Không thấy thi-truong-tho/thuong-hieu.txt. ' +
         'Tạo file đó (mỗi dòng một tên thương hiệu) rồi chạy lại.',
     )
     return 1

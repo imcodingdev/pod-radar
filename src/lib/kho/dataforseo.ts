@@ -197,7 +197,10 @@ function cauDung(ly: NguyenNhanChan, ngay: string): string {
   return ly === 'qua_nhip' ? `Dừng cả lượt DataForSEO, nghỉ tới hết ngày ${ngay}.` : 'Dừng cả lượt DataForSEO. Sửa xong thì thu lại được ngay.'
 }
 
-type KetQuaLuot = { loai: 'ok'; than: Json } | { loai: 'loi' } | { loai: 'bi_chan' } | { loai: 'bi_tu_choi' } | { loai: 'het_tran' }
+/** Việc đã gửi mà không nhận được mã: nhận lại bằng `tag` khi dịch vụ báo xong. Chỉ giữ trong ngày. */
+const CHUA_RO_MA = 'chua-ro-ma:'
+
+type KetQuaLuot = { loai: 'ok'; than: Json } | { loai: 'loi'; /** Không rõ dịch vụ đã nhận và tính tiền chưa. */ khongRo?: boolean } | { loai: 'bi_chan' } | { loai: 'bi_tu_choi' } | { loai: 'het_tran' }
 
 /**
  * Một lượt thu DataForSEO.
@@ -245,7 +248,9 @@ export async function thuDataForSeo(
   // ---- Việc đang chờ từ các lần chạy trước ----
   const cho: ViecCho[] = []
   for (const v of await soViec.danhSach(NGUON_DATAFORSEO)) {
-    if (soNgayGiua(ngay, v.ngayDang) > CAU_HINH_KHO.dataforseoGiuViecNgay) {
+    if (v.ma.startsWith(CHUA_RO_MA) && v.ngayDang !== ngay) {
+      await soViec.xoa(v.ma)
+    } else if (soNgayGiua(ngay, v.ngayDang) > CAU_HINH_KHO.dataforseoGiuViecNgay) {
       await soViec.xoa(v.ma)
       bao(`"${v.tuKhoa}": việc đăng ngày ${v.ngayDang} đã quá ${CAU_HINH_KHO.dataforseoGiuViecNgay} ngày, DataForSEO không còn giữ kết quả. Bỏ việc cũ, cụm này được đăng lại.`)
     } else if (!theoMa.has(v.mucTieu)) {
@@ -293,11 +298,11 @@ export async function thuDataForSeo(
     const tra = await goiCoHan(fetcher, `${goc}${duong}`, { method, headers, body: than === undefined ? undefined : JSON.stringify(than) }, hanMs)
     if (tra.loai === 'loi_mang') {
       await dongSo('loi', `${ten}: không gọi được DataForSEO (${tra.lyDo}). Bỏ mục này.`)
-      return { loai: 'loi' }
+      return { loai: 'loi', khongRo: !tra.chuaGui }
     }
     if (tra.loai === 'het_gio') {
       await dongSo('loi', `${ten}: DataForSEO không trả lời trong ${Math.round(hanMs / 1000)} giây. Bỏ mục này.`)
-      return { loai: 'loi' }
+      return { loai: 'loi', khongRo: true }
     }
     const body = laDoiTuong(tra.than) ? tra.than : null
     const chiPhi = soHoacNull(body?.cost)
@@ -313,11 +318,11 @@ export async function thuDataForSeo(
     }
     if (!tra.ok) {
       await dongSo('loi', `${ten}: DataForSEO trả mã HTTP ${tra.status}. Bỏ mục này.`)
-      return { loai: 'loi' }
+      return { loai: 'loi', khongRo: tra.status >= 500 }
     }
     if (body === null) {
       await dongSo('loi', `${ten}: DataForSEO trả về thứ không đọc được. Bỏ mục này.`)
-      return { loai: 'loi' }
+      return { loai: 'loi', khongRo: true }
     }
     if (maTren !== null && maTren !== 20000) {
       await dongSo('loi', `${ten}: DataForSEO trả mã ${maTren} (${chu(body.status_message).slice(0, 160)}). Bỏ mục này.`)
@@ -349,7 +354,18 @@ export async function thuDataForSeo(
     const luot = await goiTinhTien(lo[0].ma, `Đăng ${tenLo}`, 'POST', DUONG_DANG, than)
     if (luot.loai !== 'het_tran') kq.soPostDangViec += 1
     if (phaiDung(luot.loai)) return dong()
-    if (luot.loai !== 'ok') continue
+    if (luot.loai !== 'ok') {
+      if (luot.loai === 'loi' && luot.khongRo) {
+        // Dịch vụ có thể đã nhận và tính tiền: nhớ lại để hôm nay không đăng lần hai.
+        for (const t of lo) {
+          const moi: ViecCho = { ma: `${CHUA_RO_MA}${t.ma}:${ngay}`, nguon: NGUON_DATAFORSEO, mucTieu: t.ma, tuKhoa: t.ten, ngayDang: ngay, luc: new Date().toISOString() }
+          await soViec.them(moi)
+          cho.push(moi)
+        }
+        bao(`${tenLo}: chưa rõ DataForSEO đã nhận hay chưa nên hôm nay không đăng lại, để không trả tiền hai lần.`)
+      }
+      continue
+    }
     const viec = mang(luot.than.tasks)
     const daKhop = new Set<string>()
     for (const [viTri, v] of viec.entries()) {
@@ -432,7 +448,16 @@ export async function thuDataForSeo(
         kq.trangThai = trangThaiChan(chan)
         break
       }
-      san = new Set(mang(body?.tasks).flatMap((t) => mang(t.result).map((r) => chu(r.id).trim())))
+      const xong = mang(body?.tasks).flatMap((t) => mang(t.result))
+      san = new Set(xong.map((r) => chu(r.id).trim()))
+      for (const v of cho) {
+        if (!v.ma.startsWith(CHUA_RO_MA)) continue
+        const that = xong.find((r) => chu(r.tag) === v.mucTieu && !cho.some((x) => x.ma === chu(r.id).trim()))
+        if (!that) continue
+        await soViec.xoa(v.ma)
+        v.ma = chu(that.id).trim()
+        await soViec.them(v)
+      }
       if (!hoi.ok || body === null) loiHoi += 1
     } else {
       loiHoi += 1

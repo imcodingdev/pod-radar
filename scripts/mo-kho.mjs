@@ -44,7 +44,8 @@ if (!existsSync('.next/BUILD_ID')) {
 }
 
 console.log(`Đang mở kho ở ${DIA_CHI} ... (đóng cửa sổ này là tắt kho)`)
-const web = spawn(`npx next start -p ${CONG}`, { shell: true, stdio: 'inherit' })
+// Chỉ nghe trong máy này: app không có đăng nhập, để mặc định thì ai chung Wi-Fi cũng mở được kho.
+const web = spawn(`npx next start -H 127.0.0.1 -p ${CONG}`, { shell: true, stdio: 'inherit' })
 web.once('exit', (ma) => process.exit(ma ?? 0))
 
 for (let lan = 0; lan < 60; lan++) {
