@@ -172,3 +172,7 @@ App dựng bằng Next.js, Prisma và SQLite. Tên bảng, cột và ngưỡng t
 | Apify báo chưa chạy xong | Mở Apify Console, mục Runs, tìm mã run trong thông báo; hôm sau thu lại |
 
 Số trong kho giúp bạn ra quyết định; nó không cam kết doanh số.
+
+## Giấy phép
+
+Bản quyền (c) 2026 ImCoding. Bạn được tải, dùng và sửa cho việc kinh doanh của chính mình, không mất phí. Không được bán lại, phát hành lại, hoặc dùng để làm dịch vụ cho nhiều khách khi chưa có đồng ý của ImCoding. Đọc đủ trong file [LICENSE](LICENSE); muốn dùng ngoài phạm vi đó thì viết tới hello@imcoding.dev.
