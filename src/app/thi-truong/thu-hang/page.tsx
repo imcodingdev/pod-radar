@@ -1,6 +1,6 @@
 import { DauTrang, KhoHong, Nhan, ODai, TrangRong } from '../../../components/Khung'
 import { docMoc, laNgay, ngayHienThi, soHienThi } from '../../../lib/kho/dinhDang'
-import { cacCumCoThuHang, viewThuHang } from '../../../lib/kho/viewThuHang'
+import { cacCumCoThuHang, cacSanCoThuHang, nhanSanThuHang, viewThuHang } from '../../../lib/kho/viewThuHang'
 import { docKho } from '../../../lib/mayChu'
 
 type ThamSo = Promise<Record<string, string | string[] | undefined>>
@@ -12,11 +12,12 @@ export default async function TrangThuHang({ searchParams }: { searchParams: Tha
   const moc = docMoc(sp.moc)
   const mocThamSo = laNgay(sp.moc) ? sp.moc : null
   const cumChon = typeof sp.cum === 'string' ? sp.cum : null
+  const sanChon = typeof sp.san === 'string' ? sp.san : null
   const kho = await docKho(async (store) => {
     const thuHang = await store.danhSachThuHang()
     const cacCum = cacCumCoThuHang(thuHang, moc)
     const cum = cumChon !== null && cacCum.includes(cumChon) ? cumChon : (cacCum[0] ?? null)
-    return { cacCum, cum, view: cum === null ? null : viewThuHang(thuHang, cum, moc) }
+    return { cacCum, cum, cacSan: cacSanCoThuHang(thuHang, moc), view: cum === null ? null : viewThuHang(thuHang, cum, moc, sanChon) }
   })
   const ngayHien = kho?.view ? kho.view.cacNgay.slice(-SO_NGAY_HIEN) : []
   const lech = kho?.view ? kho.view.cacNgay.length - ngayHien.length : 0
@@ -29,7 +30,7 @@ export default async function TrangThuHang({ searchParams }: { searchParams: Tha
         duongDan="/thi-truong/thu-hang"
         moc={moc}
         mocThamSo={mocThamSo}
-        giu={{ cum: kho?.cum ?? undefined }}
+        giu={{ cum: kho?.cum ?? undefined, san: kho?.view?.san }}
       />
       {kho === null ? (
         <KhoHong />
@@ -38,7 +39,7 @@ export default async function TrangThuHang({ searchParams }: { searchParams: Tha
           <p>
             <strong>Kho chưa có ảnh chụp trang kết quả tìm nào{mocThamSo ? ` tới ngày ${ngayHienThi(moc)}` : ''}.</strong> Mỗi ảnh chụp là
             một file ghi 10 ô đầu của trang tìm kiếm cho một cụm từ trong một ngày. Tải file lên ở trang Nạp dữ liệu, hoặc để
-            bộ thu Etsy tự lấy ở trang Kế hoạch thu.
+            bộ thu (Etsy, hoặc Google Shopping qua DataForSEO) tự lấy ở trang Kế hoạch thu.
           </p>
         </TrangRong>
       ) : (
@@ -55,10 +56,27 @@ export default async function TrangThuHang({ searchParams }: { searchParams: Tha
                 ))}
               </select>
             </label>
+            <label className="o">
+              Sàn
+              <select name="san" defaultValue={kho.view.san}>
+                {kho.cacSan.map((s) => (
+                  <option key={s} value={s}>
+                    {nhanSanThuHang(s)}
+                  </option>
+                ))}
+              </select>
+            </label>
             <button type="submit" className="phu">
               Xem cụm này
             </button>
           </form>
+          <p>
+            <Nhan kieu={kho.view.san === 'etsy' ? undefined : 'xanh'}>Sàn: {nhanSanThuHang(kho.view.san)}</Nhan>{' '}
+            {sanChon !== null && sanChon !== kho.view.san ? `Cụm này chưa có trang kết quả nào của sàn ${nhanSanThuHang(sanChon)}, nên bảng hiện sàn ${nhanSanThuHang(kho.view.san)}. ` : ''}
+            {kho.view.cacSan.length > 1
+              ? `Cụm này có số của ${kho.view.cacSan.length} sàn (${kho.view.cacSan.map(nhanSanThuHang).join(', ')}). Bảng dưới chỉ là số của một sàn; thứ hạng hai sàn không trộn và không so trực tiếp với nhau.`
+              : 'Mọi số trong bảng dưới thuộc sàn này.'}
+          </p>
           <p>
             Cụm <strong>&quot;{kho.cum}&quot;</strong>: {soHienThi(kho.view.cacNgay.length)} ngày có ảnh chụp, từ {ngayHienThi(kho.view.cacNgay[0])} tới{' '}
             {ngayHienThi(kho.view.cacNgay[kho.view.cacNgay.length - 1])} · {soHienThi(kho.view.mau.length)} mẫu từng xuất hiện.

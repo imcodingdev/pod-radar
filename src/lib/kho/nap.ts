@@ -255,6 +255,15 @@ async function napTiem(
   return dongLanNap(store, lan.id, { ketQua: 'ok', soDong: tot.length, soLoai: xau.length, thongBao: null })
 }
 
+/**
+ * Sàn của một dòng trang kết quả tìm: cột `san` tuỳ chọn trong file thô (bộ thu Google Shopping ghi 'google-shopping').
+ * File không có cột này, ô trống, hoặc ô không phải một mã gọn thì là sàn mặc định 'etsy'.
+ */
+export function docSanTimKiem(o: string | undefined): string {
+  const chu = (o ?? '').trim().toLowerCase()
+  return /^[a-z0-9][a-z0-9-]{0,39}$/.test(chu) ? chu : 'etsy'
+}
+
 async function napTimKiem(store: KhoStore, file: NguonFile, noiDung: string, lan: LanNapRecord): Promise<KetQuaMotFile> {
   const dong = docCsvThanhBanGhi(noiDung)
   let tuNhien = 0
@@ -281,6 +290,7 @@ async function napTimKiem(store: KhoStore, file: NguonFile, noiDung: string, lan
       gia,
       soDanhGia: docSo(d.soDanhGia),
       lanNapId: lan.id,
+      san: docSanTimKiem(d.san),
     })
     soDong += 1
   }

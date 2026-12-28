@@ -20,6 +20,31 @@ export const CAU_HINH_KHO = {
   hanMoiLuotMs: 30_000,
   toiDaSanPhamMoiTiem: 300,
   soKetQuaMoiTrang: 100,
+  /** Bộ thu DataForSEO: Google Shopping (hàng đợi) và lượt tìm Google Ads. */
+  dataforseoTranLuotNgay: 100,
+  /** Hỏi tasks_ready cách nhau ít nhất ngần này (dịch vụ cho tối đa 20 lượt hỏi mỗi phút). */
+  dataforseoHoiLaiMs: 5_000,
+  /** Tổng thời gian chờ việc sẵn trong một lần chạy. Hết giờ thì nhớ việc lại, lần sau lấy tiếp. */
+  dataforseoTranChoMs: 180_000,
+  /** Việc đã đăng quá ngần này ngày mà chưa lấy thì dịch vụ xoá: bỏ khỏi sổ và cho đăng lại. */
+  dataforseoGiuViecNgay: 3,
+  dataforseoViecMoiPost: 100,
+  dataforseoDoSau: 40,
+  dataforseoMaVung: 2840,
+  dataforseoNgonNgu: 'en',
+  dataforseoToiDaCumLuotTim: 1000,
+  dataforseoKyTuMoiCum: 80,
+  dataforseoTuMoiCum: 10,
+  /** Bộ thu Apify: mỗi lần chạy actor là một lượt gọi có ghi sổ. */
+  apifyTranLuotNgay: 10,
+  /** Trần tiền của MỘT lần chạy actor, tính bằng USD. */
+  apifyTranUsdMoiRun: 0.5,
+  /** Tổng thời gian chờ một lần chạy actor. */
+  apifyTranChoMs: 300_000,
+  /** Mỗi lượt hỏi trạng thái giữ kết nối tới 60 giây, nên hạn của một lượt gọi phải dài hơn thế. */
+  apifyHanMoiLuotMs: 90_000,
+  apifyChoMoiLuotGiay: 60,
+  apifyHoiLaiMs: 2_000,
 } as const
 
 export const NGUONG_KHO = CAU_HINH_KHO

@@ -1,6 +1,10 @@
+import { chuanHoaTenMien } from './apify'
+import { nguonThuMacDinh, viewNguonThu, trangThaiKhoa } from './luotThu'
 import { chapNhanLo, napThiTruong, tuChoiLo } from './nap'
+import type { SoViecCho } from './nganSach'
 import { capNhatKetQua } from './quyetDinh'
-import { nguonEtsyMacDinh, viewKeHoach } from './viewKeHoach'
+import { kiemTraMucTieu, nguonEtsyMacDinh, viewKeHoach } from './viewKeHoach'
+import { viewThuHang } from './viewThuHang'
 import { NGUON_THUONG_DUNG, soTrongKho, viewNguon } from './viewNguon'
 import { goiYBangChung, kiemTraFormQuyetDinh, viewQuyetDinh } from './viewQuyetDinh'
 import { viewChiTietTiem } from './viewTiem'
@@ -41,8 +45,9 @@ function motChuSo(x: number | null | undefined): string {
 /**
  * Chạy toàn bộ phép kiểm trên một kho trống.
  * `store` phải chưa có dữ liệu; `source` trỏ vào bộ mẫu market-en; `thuongHieu` là nội dung thuong-hieu.txt.
+ * `soViec` là sổ việc đang chờ của kho đó (bảng ViecChoThu): có thì kiểm cả lớp ghi của bảng này.
  */
-export async function chayTuKiem(store: KhoStore, source: FileSource, thuongHieu = ''): Promise<PhepKiem[]> {
+export async function chayTuKiem(store: KhoStore, source: FileSource, thuongHieu = '', soViec?: SoViecCho): Promise<PhepKiem[]> {
   const ra: PhepKiem[] = []
   const kiem = (ten: string, mongDoi: string | number, thayDuoc: string | number | null | undefined) => {
     const a = String(mongDoi)
@@ -207,6 +212,55 @@ export async function chayTuKiem(store: KhoStore, source: FileSource, thuongHieu
   const keHoach = viewKeHoach(mucTieu, [], (await store.danhSachNguon()).find((n) => n.ma === 'etsy') ?? null)
   kiem('Sửa mục tiêu không đổi ngày thu xong gần nhất', '2026-12-07', mucTieu.find((m) => m.ma === 'M01')?.lanThuCuoi)
   kiem('Kế hoạch thu: trần và các mục được gọi (mục tạm dừng bị bỏ)', '6: M02', `${keHoach.tran}: ${keHoach.keHoach.map((m) => m.ma).join(', ')}`)
+
+  // ---- Hai bộ thu trả phí (vòng 3): cột sàn của thứ hạng, tiệm Shopify, nguồn và mục tiêu mới, sổ việc chờ ----
+  const ngayCuoi = '2026-12-07'
+  const truocGoogle = viewThuHang(await store.danhSachThuHang(), CUM, ngayCuoi)
+  const lanTimKiem = (await store.danhSachLanNap()).find((x) => x.nguon === 'tim-kiem')
+  await store.upsertThuHang({ ngay: ngayCuoi, tuKhoa: CUM, maSanPham: 'gs-tu-kiem-1', maTiem: 'tiem-google', ten: 'Dòng thử Google Shopping', o: 1, quangCao: false, viTriTuNhien: 1, gia: 2100, soDanhGia: null, lanNapId: lanTimKiem?.id ?? 1, san: 'google-shopping' })
+  const thuHangSau = await store.danhSachThuHang()
+  const dongGoogle = thuHangSau.find((x) => x.maSanPham === 'gs-tu-kiem-1')
+  kiem('Dòng thứ hạng Google Shopping: cột sàn đọc lại', 'google-shopping', dongGoogle?.san)
+  const etsySau = viewThuHang(thuHangSau, CUM, ngayCuoi)
+  const googleSau = viewThuHang(thuHangSau, CUM, ngayCuoi, 'google-shopping')
+  kiem('Thứ hạng Etsy của cụm không đổi khi có dòng Google Shopping', `etsy: ${truocGoogle.mau.length} mẫu`, `${etsySau.san}: ${etsySau.mau.length} mẫu`)
+  kiem('Thứ hạng Google Shopping của cụm đứng riêng', 'google-shopping: gs-tu-kiem-1', `${googleSau.san}: ${googleSau.mau.map((m) => m.maSanPham).join(', ')}`)
+  kiem('Dòng thứ hạng cũ không ghi sàn', 0, thuHangSau.filter((x) => x.maSanPham !== 'gs-tu-kiem-1' && (x.san ?? 'etsy') !== 'etsy').length)
+
+  await store.luuTiem({ ma: 'tu-kiem-shopify', ten: 'Tiệm Shopify (tự kiểm)', san: 'shopify', maNgoai: chuanHoaTenMien('www.vi-du-shop.test/collections/all'), ghiChu: null })
+  const tiemShopify = await store.timTiem('tu-kiem-shopify')
+  kiem('Thêm tiệm sàn shopify: đọc lại', 'shopify | https://www.vi-du-shop.test', tiemShopify ? `${tiemShopify.san} | ${tiemShopify.maNgoai}` : null)
+  await store.luuNguon(nguonThuMacDinh('dataforseo'))
+  await store.luuNguon(nguonThuMacDinh('apify'))
+  const cacTiem = await store.danhSachTiem()
+  const mucMoi = [
+    kiemTraMucTieu({ ma: 'M03', nguon: 'dataforseo', loai: 'tim-kiem', ten: CUM, nong: false, tamDung: false }, cacTiem),
+    kiemTraMucTieu({ ma: 'M04', nguon: 'dataforseo', loai: 'luot-tim', ten: '', nong: false, tamDung: false }, cacTiem),
+    kiemTraMucTieu({ ma: 'M05', nguon: 'apify', loai: 'tiem', ten: 'tu-kiem-shopify', nong: false, tamDung: false }, cacTiem),
+  ]
+  for (const m of mucMoi) {
+    if (m.ok) await store.luuMucTieu(m.mucTieu)
+  }
+  const mucSau = await store.danhSachMucTieu()
+  kiem('Mục tiêu của hai nguồn trả phí: đọc lại', 'M03 dataforseo tim-kiem, M04 dataforseo luot-tim, M05 apify tiem', mucSau.filter((m) => m.nguon !== 'etsy').map((m) => `${m.ma} ${m.nguon} ${m.loai}`).join(', '))
+  kiem('Tiệm không khai là Shopify không đặt được làm mục tiêu Apify', 'bị từ chối', kiemTraMucTieu({ ma: 'M06', nguon: 'apify', loai: 'tiem', ten: 'tu-kiem-web', nong: false, tamDung: false }, cacTiem).ok ? 'được nhận' : 'bị từ chối')
+  const viecCho = { ma: 'viec-tu-kiem', nguon: 'dataforseo', mucTieu: 'M03', tuKhoa: CUM, ngayDang: '2026-12-08', luc: '2026-12-08T03:00:00.000Z' }
+  if (soViec) {
+    await soViec.them(viecCho)
+    await soViec.them(viecCho)
+    const doc = await soViec.danhSach('dataforseo')
+    kiem('Sổ việc chờ: ghi hai lần một việc, đọc lại', 'viec-tu-kiem M03 2026-12-08', doc.map((v) => `${v.ma} ${v.mucTieu} ${v.ngayDang}`).join('; '))
+  }
+  const khoi = viewNguonThu(mucSau, [], await store.danhSachNguon(), soViec ? await soViec.danhSach('dataforseo') : [], trangThaiKhoa({}))
+  kiem(
+    'Ba khối nguồn thu khi chưa có khoá nào: trần ngày và số mục tiêu',
+    'etsy chưa khoá 6 (2 mục), dataforseo chưa khoá 100 (2 mục), apify chưa khoá 10 (1 mục)',
+    khoi.map((k) => `${k.ma} ${k.khoa.co ? 'có khoá' : 'chưa khoá'} ${k.tran} (${k.soMucTieu} mục)`).join(', '),
+  )
+  if (soViec) {
+    await soViec.xoa('viec-tu-kiem')
+    kiem('Sổ việc chờ: lấy xong thì xoá', 0, (await soViec.danhSach('dataforseo')).length)
+  }
 
   return ra
 }

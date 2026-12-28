@@ -2,7 +2,11 @@ import { CAU_HINH_KHO } from './cauHinh'
 
 // ---------- Bài 10: trần lượt gọi, xoay vòng, ngắt mạch ----------
 
-export type TrangThaiLuot = 'giu_cho' | 'xong' | 'loi' | 'bi_chan'
+/**
+ * 'bi_chan': gọi quá nhịp, nguồn nghỉ tới hết ngày.
+ * 'bi_tu_choi': sai khoá, hết tiền, thiếu quyền. Dừng lượt đang chạy, nhưng sửa xong thì thu lại được ngay trong ngày.
+ */
+export type TrangThaiLuot = 'giu_cho' | 'xong' | 'loi' | 'bi_chan' | 'bi_tu_choi'
 
 export interface MucTieuThu {
   ma: string
@@ -32,6 +36,16 @@ export interface SoLuotGoi {
   danhDauDaThu(maMucTieu: string, ngay: string): Promise<void>
 }
 
+/** Cùng một sổ nhưng chỉ nhìn thấy lượt của MỘT nguồn: trần ngày của nguồn nào tính riêng nguồn đó. */
+export function soCuaNguon(so: SoLuotGoi, nguon: string): SoLuotGoi {
+  return {
+    luotTrongNgay: async (ngay) => (await so.luotTrongNgay(ngay)).filter((l) => l.nguon === nguon),
+    ghiTruoc: (luot) => so.ghiTruoc(luot),
+    capNhat: (id, trangThai) => so.capNhat(id, trangThai),
+    danhDauDaThu: (ma, ngay) => so.danhDauDaThu(ma, ngay),
+  }
+}
+
 /** Sổ lượt gọi trong bộ nhớ: dùng cho test, và để mô phỏng "lần chạy sau" bằng cách dùng lại cùng một sổ. */
 export class SoLuotGoiBoNho implements SoLuotGoi {
   dong: LuotGoi[] = []
@@ -52,6 +66,43 @@ export class SoLuotGoiBoNho implements SoLuotGoi {
 
   async danhDauDaThu(ma: string, ngay: string) {
     this.daThu.push({ ma, ngay })
+  }
+}
+
+/** Một việc đã đăng lên hàng đợi của dịch vụ trả phí (đã tính tiền) mà chưa lấy kết quả về. */
+export interface ViecCho {
+  /** Mã việc do dịch vụ cấp. */
+  ma: string
+  nguon: string
+  /** Mã mục tiêu thu đã đăng việc này. */
+  mucTieu: string
+  tuKhoa: string
+  /** Ngày đăng, dạng 2026-12-28. */
+  ngayDang: string
+  luc: string
+}
+
+/** Sổ việc đang chờ: bền qua các lần chạy để không đăng (và trả tiền) hai lần. Bản thật ghi vào bảng ViecChoThu. */
+export interface SoViecCho {
+  danhSach(nguon: string): Promise<ViecCho[]>
+  them(viec: ViecCho): Promise<void>
+  xoa(ma: string): Promise<void>
+}
+
+/** Sổ việc chờ trong bộ nhớ: dùng cho test, dùng lại cùng một sổ để mô phỏng "lần chạy sau". */
+export class SoViecChoBoNho implements SoViecCho {
+  dong: ViecCho[] = []
+
+  async danhSach(nguon: string) {
+    return this.dong.filter((x) => x.nguon === nguon).map((x) => ({ ...x }))
+  }
+
+  async them(viec: ViecCho) {
+    this.dong = [...this.dong.filter((x) => x.ma !== viec.ma), { ...viec }]
+  }
+
+  async xoa(ma: string) {
+    this.dong = this.dong.filter((x) => x.ma !== ma)
   }
 }
 

@@ -1,4 +1,4 @@
-import { coThuongHieu, hangTotNhat, khoangGia, lichSu, type LichSuItem } from './phanTich'
+import { cacSanCuaCum, coThuongHieu, hangTotNhat, khoangGia, lichSu, SAN_MAC_DINH, sanCuaDong, thuHangCuaCum, type LichSuItem } from './phanTich'
 import type { ThuHangRecord } from './types'
 
 // Trang /thi-truong/thu-hang (bài 7) và /thi-truong/hoc-mau (bài 8). File thuần.
@@ -6,6 +6,12 @@ import type { ThuHangRecord } from './types'
 /** Các cụm từ có ảnh chụp trang tìm kiếm tới ngày mốc. */
 export function cacCumCoThuHang(thuHang: ThuHangRecord[], moc: string): string[] {
   return [...new Set(thuHang.filter((x) => x.ngay <= moc).map((x) => x.tuKhoa))].sort()
+}
+
+/** Mọi sàn có trang kết quả tìm trong kho tới ngày mốc. Sàn mặc định đứng đầu nếu có. */
+export function cacSanCoThuHang(thuHang: ThuHangRecord[], moc: string): string[] {
+  const san = [...new Set(thuHang.filter((x) => x.ngay <= moc).map(sanCuaDong))].sort()
+  return san.includes(SAN_MAC_DINH) ? [SAN_MAC_DINH, ...san.filter((s) => s !== SAN_MAC_DINH)] : san
 }
 
 export interface MauThuHangView {
@@ -22,8 +28,31 @@ export interface MauThuHangView {
   danhGiaCuoi: number | null
 }
 
+const NHAN_SAN_THU_HANG: Record<string, string> = {
+  etsy: 'Etsy hoặc file không ghi sàn',
+  'google-shopping': 'Google Shopping',
+}
+
+/** Tên sàn của một trang kết quả tìm, viết cho người đọc. Mã lạ thì giữ nguyên. */
+export function nhanSanThuHang(san: string | null | undefined): string {
+  return NHAN_SAN_THU_HANG[san ?? SAN_MAC_DINH] ?? String(san)
+}
+
+/** Sàn đang xem của một cụm: sàn người dùng chọn nếu cụm có số của sàn đó, không thì sàn đầu tiên của cụm. */
+export function chonSan(thuHang: ThuHangRecord[], tuKhoa: string, moc: string, sanChon: string | null | undefined): { san: string; cacSan: string[] } {
+  const cacSan = cacSanCuaCum(
+    thuHang.filter((x) => x.ngay <= moc),
+    tuKhoa,
+  )
+  return { san: sanChon && cacSan.includes(sanChon) ? sanChon : (cacSan[0] ?? SAN_MAC_DINH), cacSan }
+}
+
 export interface ThuHangView {
   tuKhoa: string
+  /** Sàn của các dòng trong bảng này. Một bảng chỉ có số của một sàn. */
+  san: string
+  /** Mọi sàn có trang kết quả của cụm này tới ngày mốc. */
+  cacSan: string[]
   /** Các ngày có ảnh chụp, tăng dần. Ngày không chụp không nằm ở đây và hiện riêng ở `ngayKhongChup`. */
   cacNgay: string[]
   ngayKhongChup: string[]
@@ -36,9 +65,11 @@ function congMotNgay(ngay: string): string {
   return d.toISOString().slice(0, 10)
 }
 
-/** Lịch sử ô và vị trí tự nhiên của mọi mẫu từng xuất hiện với một cụm từ, tới ngày mốc. */
-export function viewThuHang(thuHang: ThuHangRecord[], tuKhoa: string, moc: string): ThuHangView {
-  const cuaCum = thuHang.filter((x) => x.tuKhoa === tuKhoa && x.ngay <= moc)
+/** Lịch sử ô và vị trí tự nhiên của mọi mẫu từng xuất hiện với một cụm từ trên MỘT sàn, tới ngày mốc. */
+export function viewThuHang(thuHang: ThuHangRecord[], tuKhoa: string, moc: string, sanChon?: string | null): ThuHangView {
+  const toiMoc = thuHang.filter((x) => x.ngay <= moc)
+  const { san, cacSan } = chonSan(toiMoc, tuKhoa, moc, sanChon)
+  const cuaCum = thuHangCuaCum(toiMoc, tuKhoa, san)
   const cacNgay = [...new Set(cuaCum.map((x) => x.ngay))].sort()
   const co = new Set(cacNgay)
   const ngayKhongChup: string[] = []
@@ -72,7 +103,7 @@ export function viewThuHang(thuHang: ThuHangRecord[], tuKhoa: string, moc: strin
   // Mẫu đang đứng cao ở lần chụp gần nhất lên đầu; mẫu vắng mặt lần gần nhất xuống cuối.
   const oCuoi = (m: MauThuHangView) => m.lichSu[m.lichSu.length - 1]?.o ?? 999
   mau.sort((a, b) => oCuoi(a) - oCuoi(b) || (a.hangTotNhat ?? 999) - (b.hangTotNhat ?? 999) || a.maSanPham.localeCompare(b.maSanPham))
-  return { tuKhoa, cacNgay, ngayKhongChup, mau }
+  return { tuKhoa, san, cacSan, cacNgay, ngayKhongChup, mau }
 }
 
 // ---------- Học mẫu bán chạy ----------
@@ -117,6 +148,8 @@ export function tuHayGap(mau: Array<{ ten: string }>, tuKhoa: string, toiThieu =
 
 export interface HocMauView {
   tuKhoa: string
+  san: string
+  cacSan: string[]
   cacNgay: string[]
   /** Ngày đang xem: ngày người dùng chọn nếu có ảnh chụp, không thì lần chụp gần nhất tới ngày mốc. */
   ngay: string | null
@@ -135,14 +168,19 @@ export function viewHocMau(
   ngayChon: string | null,
   moc: string,
   danhSachThuongHieu: string[],
+  sanChon?: string | null,
 ): HocMauView {
-  const cuaCum = thuHang.filter((x) => x.tuKhoa === tuKhoa && x.ngay <= moc)
+  const toiMoc = thuHang.filter((x) => x.ngay <= moc)
+  const { san, cacSan } = chonSan(toiMoc, tuKhoa, moc, sanChon)
+  const cuaCum = thuHangCuaCum(toiMoc, tuKhoa, san)
   const cacNgay = [...new Set(cuaCum.map((x) => x.ngay))].sort()
   const ngay = ngayChon !== null && cacNgay.includes(ngayChon) ? ngayChon : (cacNgay[cacNgay.length - 1] ?? null)
   const trongNgay = cuaCum.filter((x) => x.ngay === ngay)
   const mau = trongNgay.filter((x) => !x.quangCao).sort((a, b) => a.o - b.o)
   return {
     tuKhoa,
+    san,
+    cacSan,
     cacNgay,
     ngay,
     mau,

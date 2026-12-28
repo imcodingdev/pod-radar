@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import Database from 'better-sqlite3'
 import { moKho } from '../src/lib/db'
 import { FileSystemSource } from '../src/lib/kho/fileSource'
-import { StorePrisma } from '../src/lib/kho/storePrisma'
+import { SoViecChoPrisma, StorePrisma } from '../src/lib/kho/storePrisma'
 import { chayTuKiem, inTuKiem } from '../src/lib/kho/tuKiem'
 
 /** Chạy từng file migration.sql theo thứ tự tên thư mục, giống prisma migrate deploy. */
@@ -42,7 +42,8 @@ async function main(): Promise<number> {
     const db = moKho(`file:${fileDb}`)
     try {
       const thuongHieu = readFileSync(join(mau, 'thuong-hieu.txt'), 'utf8')
-      const phep = await chayTuKiem(new StorePrisma(db), new FileSystemSource(mau), thuongHieu)
+      // Truyền cả sổ việc chờ để tự kiểm ghi và đọc bảng ViecChoThu và cột ThuHang.san của migration mới.
+      const phep = await chayTuKiem(new StorePrisma(db), new FileSystemSource(mau), thuongHieu, new SoViecChoPrisma(db))
       const kq = inTuKiem(phep)
       for (const dong of kq.dong) {
         console.log(dong)

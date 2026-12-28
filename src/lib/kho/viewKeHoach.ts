@@ -1,4 +1,6 @@
+import { chuanHoaTenMien, NGUON_APIFY, SAN_SHOPIFY } from './apify'
 import { CAU_HINH_KHO } from './cauHinh'
+import { NGUON_DATAFORSEO } from './dataforseo'
 import { docSoDem, laMa } from './dinhDang'
 import { NGUON_ETSY, type EtsyFetch, type EtsyTarget, type KetQuaThuEtsy, type RawWriter, thuEtsy } from './etsy'
 import { lapKeHoachThu, nguonDangNgat, type LuotGoi, type SoLuotGoi } from './nganSach'
@@ -44,8 +46,26 @@ export function viewKeHoach(mucTieu: MucTieuRecord[], luotHomNay: LuotGoi[], ngu
   }
 }
 
+/** Tên cố định của mục tiêu lượt tìm hằng tháng (mỗi kho chỉ cần một mục như vậy). */
+export const TEN_MUC_LUOT_TIM = 'lượt tìm hằng tháng'
+
+/** Mỗi nguồn thu được những loại mục tiêu nào. Form chọn nguồn trước rồi mới chọn loại. */
+export const LOAI_THEO_NGUON: Record<string, Array<{ loai: MucTieuRecord['loai']; nhan: string }>> = {
+  [NGUON_ETSY]: [
+    { loai: 'tim-kiem', nhan: 'Trang kết quả tìm của một cụm từ trên Etsy' },
+    { loai: 'tiem', nhan: 'Sản phẩm của một tiệm Etsy' },
+  ],
+  [NGUON_DATAFORSEO]: [
+    { loai: 'tim-kiem', nhan: 'Trang kết quả Google Shopping của một cụm tìm' },
+    { loai: 'luot-tim', nhan: 'Lượt tìm hằng tháng của mọi cụm tìm đang chạy' },
+  ],
+  [NGUON_APIFY]: [{ loai: 'tiem', nhan: 'Sản phẩm của một tiệm Shopify' }],
+}
+
 export interface OMucTieu {
   ma: string
+  /** Nguồn thu: 'etsy' (mặc định), 'dataforseo' hoặc 'apify'. */
+  nguon?: string
   loai: string
   /** Với loại tiệm: mã tiệm trong TiemTheoDoi. Với loại tìm kiếm: cụm từ. */
   ten: string
@@ -55,10 +75,34 @@ export interface OMucTieu {
 
 export type KetQuaKiemMucTieu = { ok: true; mucTieu: MucTieuRecord } | { ok: false; loi: string }
 
-/** Kiểm form mục tiêu thu. Mục tiêu loại tiệm phải trỏ tới một tiệm sàn Etsy đã khai tên shop. */
+/**
+ * Kiểm form mục tiêu thu. Loại phải hợp với nguồn: Etsy thu tiệm Etsy và cụm tìm; DataForSEO thu cụm tìm
+ * Google Shopping và lượt tìm hằng tháng; Apify thu tiệm sàn Shopify đã khai tên miền.
+ */
 export function kiemTraMucTieu(o: OMucTieu, tiem: TiemTheoDoiRecord[]): KetQuaKiemMucTieu {
   const loi = (cau: string): KetQuaKiemMucTieu => ({ ok: false, loi: cau })
   if (!laMa(o.ma)) return loi('Mã mục tiêu chỉ gồm chữ không dấu, số và gạch nối. Ví dụ: M01.')
+  const nguon = o.nguon === undefined || o.nguon === '' ? NGUON_ETSY : o.nguon
+  if (!(nguon in LOAI_THEO_NGUON)) return loi('Chọn nguồn thu: Etsy, DataForSEO hoặc Apify.')
+  if (nguon !== NGUON_ETSY) {
+    if (!LOAI_THEO_NGUON[nguon].some((x) => x.loai === o.loai)) {
+      return loi(nguon === NGUON_APIFY ? 'Apify chỉ thu sản phẩm của một tiệm Shopify. Chọn loại đó rồi chọn tiệm.' : 'DataForSEO thu hai thứ: trang kết quả Google Shopping của một cụm tìm, hoặc lượt tìm hằng tháng. Chọn một trong hai.')
+    }
+    const chung = { ma: o.ma, nguon, nong: o.nong, lanThuCuoi: null, tamDung: o.tamDung }
+    if (o.loai === 'luot-tim') return { ok: true, mucTieu: { ...chung, ten: TEN_MUC_LUOT_TIM, loai: 'luot-tim', nong: false } }
+    if (o.loai === 'tim-kiem') {
+      const cum = o.ten.replace(/\s+/g, ' ').trim().toLowerCase()
+      if (cum === '') return loi('Thiếu cụm tìm cần thu.')
+      if (cum.length > 120) return loi('Cụm tìm dài quá 120 ký tự.')
+      return { ok: true, mucTieu: { ...chung, ten: cum, loai: 'tim-kiem' } }
+    }
+    const maTiem = o.ten.trim()
+    const t = tiem.find((x) => x.ma === maTiem)
+    if (!t) return loi('Chọn một tiệm trong danh sách. Chưa có thì thêm tiệm ở trang Tiệm theo dõi trước, nơi bán chọn Shopify.')
+    if (t.san !== SAN_SHOPIFY) return loi(`Tiệm ${t.ten} không khai là tiệm Shopify nên bộ thu Apify không lấy được. Sửa nơi bán của tiệm ở trang Tiệm theo dõi nếu đó đúng là web dựng bằng Shopify.`)
+    if (chuanHoaTenMien(t.maNgoai) === null) return loi(`Tiệm ${t.ten} chưa có tên miền shop hợp lệ. Sửa ô địa chỉ web của tiệm ở trang Tiệm theo dõi rồi quay lại.`)
+    return { ok: true, mucTieu: { ...chung, ten: t.ma, loai: 'tiem' } }
+  }
   if (o.loai !== 'tiem' && o.loai !== 'tim-kiem') return loi('Chọn thứ cần thu: sản phẩm của một tiệm Etsy, hoặc trang kết quả tìm của một cụm từ.')
   let ten = o.ten.replace(/\s+/g, ' ').trim()
   if (o.loai === 'tiem') {
@@ -113,6 +157,8 @@ export interface GoiYMucTieu {
   ten: string
   nhan: string
   ghiChu: string
+  /** Nguồn thu nên dùng. Bỏ trống là Etsy. */
+  nguon?: string
 }
 
 /**
@@ -130,6 +176,10 @@ export function goiYMucTieu(
   for (const t of tiem) {
     if (t.san !== 'etsy' || daCo.has(`tiem|${t.ma.toLowerCase()}`)) continue
     ra.push({ loai: 'tiem', ten: t.ma, nhan: t.ten, ghiChu: t.maNgoai ? `shop ${t.maNgoai}` : 'chưa có tên shop Etsy' })
+  }
+  for (const t of tiem) {
+    if (t.san !== SAN_SHOPIFY || daCo.has(`tiem|${t.ma.toLowerCase()}`)) continue
+    ra.push({ loai: 'tiem', ten: t.ma, nhan: t.ten, ghiChu: t.maNgoai ? `shop Shopify ${t.maNgoai}, thu bằng Apify` : 'chưa có tên miền shop', nguon: NGUON_APIFY })
   }
   const cacCum = [...new Set([...luotTim.map((x) => x.tuKhoa), ...thuHang.map((x) => x.tuKhoa)])].sort()
   for (const cum of cacCum) {

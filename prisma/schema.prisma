@@ -46,7 +46,7 @@ model LanNap {
   @@unique([nguon, maBam])
 }
 
-// san: 'etsy' | 'amazon' | 'khac'. maNgoai: tên shop Etsy hoặc mã người bán.
+// san: 'etsy' | 'amazon' | 'shopify' | 'khac'. maNgoai: tên shop Etsy, tên miền shop Shopify, hoặc mã người bán.
 model TiemTheoDoi {
   ma      String           @id
   ten     String
@@ -133,6 +133,9 @@ model ThuHang {
   gia          Int
   soDanhGia    Int?
   lanNapId     Int
+  // Trang kết quả của sàn nào: 'etsy' (mặc định, gồm cả dữ liệu cũ và file không ghi sàn) | 'google-shopping'.
+  // Mã sản phẩm của Google Shopping mang tiền tố gs- nên không trùng khoá với dòng Etsy cùng ngày, cùng cụm.
+  san          String  @default("etsy")
   lanNap       LanNap  @relation(fields: [lanNapId], references: [id])
 
   @@id([ngay, tuKhoa, maSanPham])
@@ -177,7 +180,8 @@ model BangChungQuyetDinh {
   quyetDinh   QuyetDinh @relation(fields: [quyetDinhMa], references: [ma])
 }
 
-// loai: 'tiem' | 'tim-kiem'. Với 'tiem', ten là mã tiệm trong TiemTheoDoi.
+// loai: 'tiem' | 'tim-kiem' | 'luot-tim'. Với 'tiem', ten là mã tiệm trong TiemTheoDoi.
+// nguon: 'etsy' | 'dataforseo' | 'apify'.
 model MucTieuThu {
   ma         String    @id
   nguon      String
@@ -190,7 +194,7 @@ model MucTieuThu {
   luotGoi    LuotGoi[]
 }
 
-// trangThai: 'giu_cho' | 'xong' | 'loi' | 'bi_chan'. Ghi TRƯỚC khi gọi.
+// trangThai: 'giu_cho' | 'xong' | 'loi' | 'bi_chan' | 'bi_tu_choi'. Ghi TRƯỚC khi gọi.
 model LuotGoi {
   id         Int        @id @default(autoincrement())
   ngay       String
@@ -200,4 +204,15 @@ model LuotGoi {
   luc        DateTime   @default(now())
   nguonRef   Nguon      @relation(fields: [nguon], references: [ma])
   mucTieuRef MucTieuThu @relation(fields: [mucTieu], references: [ma])
+}
+
+// Việc đã đăng lên hàng đợi của dịch vụ trả phí (đã tính tiền) mà chưa lấy kết quả về.
+// Lần chạy sau lấy các việc này TRƯỚC và không đăng lại cụm đó, nên không trả tiền hai lần.
+model ViecChoThu {
+  ma       String   @id // mã việc do dịch vụ cấp
+  nguon    String // 'dataforseo'
+  mucTieu  String // mã MucTieuThu đã đăng việc
+  tuKhoa   String
+  ngayDang String
+  luc      DateTime @default(now())
 }

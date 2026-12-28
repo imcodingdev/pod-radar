@@ -4,21 +4,49 @@ import { useState } from 'react'
 import type { KetQuaForm } from '../lib/kho/form'
 import { FormKho } from './FormKho'
 
-/** Form thêm mục tiêu thu: chọn tiệm Etsy hoặc gõ cụm từ, tuỳ loại. */
+interface TiemChon {
+  ma: string
+  ten: string
+  maNgoai: string | null
+}
+
+interface NguonChon {
+  ma: string
+  ten: string
+  /** Chỉ là có hay chưa: form không bao giờ nhận khoá. */
+  coKhoa: boolean
+  loai: Array<{ loai: string; nhan: string }>
+}
+
+/** Form thêm mục tiêu thu: chọn nguồn trước, rồi chọn loại hợp với nguồn đó, rồi chọn tiệm hoặc gõ cụm từ. */
 export function FormMucTieu({
   hanhDong,
+  nguon,
   tiemEtsy,
+  tiemShopify,
   maMacDinh,
+  nguonMacDinh,
   loaiMacDinh,
   tenMacDinh,
 }: {
   hanhDong: (duLieu: FormData) => Promise<KetQuaForm>
-  tiemEtsy: Array<{ ma: string; ten: string; maNgoai: string | null }>
+  nguon: NguonChon[]
+  tiemEtsy: TiemChon[]
+  tiemShopify: TiemChon[]
   maMacDinh: string
-  loaiMacDinh: 'tiem' | 'tim-kiem'
+  nguonMacDinh: string
+  loaiMacDinh: string
   tenMacDinh: string
 }) {
-  const [loai, datLoai] = useState<string>(loaiMacDinh)
+  const [maNguon, datNguon] = useState<string>(nguonMacDinh)
+  const [loaiChon, datLoai] = useState<string>(loaiMacDinh)
+  const dangChon = nguon.find((n) => n.ma === maNguon) ?? nguon[0]
+  // Đổi nguồn mà loại đang chọn không hợp nguồn mới thì về loại đầu tiên của nguồn đó.
+  const loai = dangChon.loai.some((x) => x.loai === loaiChon) ? loaiChon : dangChon.loai[0].loai
+  const laShopify = dangChon.ma === 'apify'
+  const cacTiem = laShopify ? tiemShopify : tiemEtsy
+  const tenSan = laShopify ? 'Shopify' : 'Etsy'
+  const dungMacDinh = maNguon === nguonMacDinh && loai === loaiMacDinh
   return (
     <FormKho hanhDong={hanhDong} nut="Thêm mục tiêu">
       <input type="hidden" name="cheDo" value="them" />
@@ -28,42 +56,75 @@ export function FormMucTieu({
           <input type="text" name="ma" className="ngan" defaultValue={maMacDinh} required maxLength={40} />
         </label>
         <label className="o">
+          Thu bằng nguồn nào
+          <select name="nguon" value={dangChon.ma} onChange={(e) => datNguon(e.target.value)}>
+            {nguon.map((n) => (
+              <option key={n.ma} value={n.ma}>
+                {n.ten}
+                {n.coKhoa ? '' : ' (chưa có khoá)'}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="o">
           Cần thu gì
           <select name="loai" value={loai} onChange={(e) => datLoai(e.target.value)}>
-            <option value="tim-kiem">Trang kết quả tìm của một cụm từ</option>
-            <option value="tiem">Sản phẩm của một tiệm Etsy</option>
+            {dangChon.loai.map((x) => (
+              <option key={x.loai} value={x.loai}>
+                {x.nhan}
+              </option>
+            ))}
           </select>
         </label>
         {loai === 'tiem' ? (
           <label className="o">
-            Tiệm Etsy
-            <select name="maTiem" defaultValue={loaiMacDinh === 'tiem' ? tenMacDinh : (tiemEtsy[0]?.ma ?? '')}>
-              {tiemEtsy.length === 0 ? <option value="">(chưa có tiệm Etsy nào)</option> : null}
-              {tiemEtsy.map((t) => (
+            Tiệm {tenSan}
+            <select key={dangChon.ma} name="maTiem" defaultValue={dungMacDinh && tenMacDinh !== '' ? tenMacDinh : (cacTiem[0]?.ma ?? '')}>
+              {cacTiem.length === 0 ? <option value="">(chưa có tiệm {tenSan} nào)</option> : null}
+              {cacTiem.map((t) => (
                 <option key={t.ma} value={t.ma}>
                   {t.ma} · {t.ten}
-                  {t.maNgoai ? '' : ' (chưa có tên shop)'}
+                  {t.maNgoai ? '' : laShopify ? ' (chưa có tên miền)' : ' (chưa có tên shop)'}
                 </option>
               ))}
             </select>
           </label>
-        ) : (
+        ) : loai === 'tim-kiem' ? (
           <label className="o">
-            Cụm từ
+            {dangChon.ma === 'dataforseo' ? 'Cụm tìm trên Google Shopping' : 'Cụm từ'}
             <input type="text" name="cumTu" className="dai" defaultValue={loaiMacDinh === 'tim-kiem' ? tenMacDinh : ''} maxLength={120} placeholder="canvas wall art" />
           </label>
+        ) : null}
+        {loai === 'luot-tim' ? null : (
+          <label className="o">
+            Ưu tiên
+            <select name="nong" defaultValue="khong">
+              <option value="khong">xoay vòng, lâu chưa thu thì đi trước</option>
+              <option value="co">thu mỗi ngày</option>
+            </select>
+          </label>
         )}
-        <label className="o">
-          Ưu tiên
-          <select name="nong" defaultValue="khong">
-            <option value="khong">xoay vòng, lâu chưa thu thì đi trước</option>
-            <option value="co">thu mỗi ngày</option>
-          </select>
-        </label>
       </div>
-      {loai === 'tiem' && tiemEtsy.length === 0 ? (
+      {loai === 'tiem' && cacTiem.length === 0 ? (
         <p className="nho mo" style={{ marginBottom: 0 }}>
-          Bộ thu chỉ lấy được tiệm bán trên Etsy. Vào trang Tiệm theo dõi, thêm tiệm với nơi bán là Etsy và điền đúng tên shop.
+          {laShopify
+            ? 'Bộ thu Apify chỉ lấy được tiệm dựng bằng Shopify. Vào trang Tiệm theo dõi, thêm tiệm với nơi bán là Shopify và điền tên miền của shop.'
+            : 'Bộ thu Etsy chỉ lấy được tiệm bán trên Etsy. Vào trang Tiệm theo dõi, thêm tiệm với nơi bán là Etsy và điền đúng tên shop.'}
+        </p>
+      ) : null}
+      {loai === 'luot-tim' ? (
+        <p className="nho mo" style={{ marginBottom: 0 }}>
+          Mỗi tháng lịch kho gọi một lượt, gửi mọi cụm tìm Google Shopping đang chạy và ghi lượt tìm từng tháng vào trang Lượt tìm. Một kho chỉ cần một mục tiêu loại này.
+        </p>
+      ) : null}
+      {dangChon.ma === 'dataforseo' && loai === 'tim-kiem' ? (
+        <p className="nho mo" style={{ marginBottom: 0 }}>
+          Mỗi cụm mỗi ngày là một việc tính tiền trên DataForSEO. Thứ hạng lấy từ Google Shopping hiện riêng ở trang Thứ hạng, không trộn với thứ hạng Etsy của cùng cụm.
+        </p>
+      ) : null}
+      {laShopify && loai === 'tiem' ? (
+        <p className="nho mo" style={{ marginBottom: 0 }}>
+          Mỗi lần thu một tiệm là một lần chạy actor tính tiền trên Apify, có trần tiền cho từng lần chạy.
         </p>
       ) : null}
     </FormKho>

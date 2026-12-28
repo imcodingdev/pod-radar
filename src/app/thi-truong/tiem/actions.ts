@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { chuanHoaTenMien } from '../../../lib/kho/apify'
 import { laMa } from '../../../lib/kho/dinhDang'
 import { oChu, type KetQuaForm } from '../../../lib/kho/form'
 import { docMotDong, docODan } from '../../../lib/kho/nhapTay'
@@ -8,7 +9,7 @@ import type { San } from '../../../lib/kho/types'
 import { gocTho, khoStore, loiKhongLuongTruoc, nguonFileTho } from '../../../lib/mayChu'
 import { luuDongNhapTay } from '../../../lib/nhapTayMayChu'
 
-const SAN: San[] = ['etsy', 'amazon', 'khac']
+const SAN: San[] = ['etsy', 'amazon', 'shopify', 'khac']
 
 /** Thêm tiệm mới hoặc sửa tiệm đã có. */
 export async function luuTiem(duLieu: FormData): Promise<KetQuaForm> {
@@ -16,14 +17,22 @@ export async function luuTiem(duLieu: FormData): Promise<KetQuaForm> {
   const ma = oChu(duLieu, 'ma')
   const ten = oChu(duLieu, 'ten')
   const san = oChu(duLieu, 'san') as San
-  const maNgoai = oChu(duLieu, 'maNgoai')
+  let maNgoai = oChu(duLieu, 'maNgoai')
   const ghiChu = oChu(duLieu, 'ghiChu')
   if (!laMa(ma)) return { loi: 'Mã tiệm chỉ gồm chữ không dấu, số và gạch nối, tối đa 40 ký tự. Ví dụ: T01 hoặc canvas-nha-may.' }
   if (ten === '') return { loi: 'Thiếu tên tiệm.' }
   if (ten.length > 120) return { loi: 'Tên tiệm dài quá 120 ký tự.' }
-  if (!SAN.includes(san)) return { loi: 'Chọn nơi tiệm bán: Etsy, Amazon, hoặc web riêng / khác.' }
+  if (!SAN.includes(san)) return { loi: 'Chọn nơi tiệm bán: Etsy, Amazon, Shopify, hoặc web riêng / khác.' }
   if (maNgoai.length > 300) return { loi: 'Tên shop hoặc địa chỉ web dài quá 300 ký tự.' }
   if (ghiChu.length > 500) return { loi: 'Ghi chú dài quá 500 ký tự.' }
+  if (san === 'shopify') {
+    // Với tiệm Shopify, ô này là tên miền shop: lưu về một dạng duy nhất https://<host> để bộ thu Apify dùng thẳng.
+    const tenMien = chuanHoaTenMien(maNgoai)
+    if (tenMien === null) {
+      return { loi: 'Với tiệm Shopify, ô địa chỉ web phải là tên miền của shop, ví dụ ten-shop.com hoặc https://ten-shop.com. Không gõ tên shop có dấu cách, không kèm cổng hay tài khoản.' }
+    }
+    maNgoai = tenMien
+  }
   try {
     const store = khoStore()
     const daCo = await store.timTiem(ma)

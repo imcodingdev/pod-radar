@@ -1,7 +1,7 @@
 import { FormKho } from '../../../components/FormKho'
 import { DauTrang, KhoHong, Nhan, ODai, TrangRong } from '../../../components/Khung'
 import { docMoc, giaHienThi, laNgay, ngayHienThi, soHienThi } from '../../../lib/kho/dinhDang'
-import { cacCumCoThuHang, cumMangCoThuongHieu, viewHocMau } from '../../../lib/kho/viewThuHang'
+import { cacCumCoThuHang, cacSanCoThuHang, cumMangCoThuongHieu, nhanSanThuHang, viewHocMau } from '../../../lib/kho/viewThuHang'
 import { docKho, docThuongHieu } from '../../../lib/mayChu'
 import { luuThuongHieu } from './actions'
 
@@ -12,6 +12,7 @@ export default async function TrangHocMau({ searchParams }: { searchParams: Tham
   const moc = docMoc(sp.moc)
   const mocThamSo = laNgay(sp.moc) ? sp.moc : null
   const cumChon = typeof sp.cum === 'string' ? sp.cum : null
+  const sanChon = typeof sp.san === 'string' ? sp.san : null
   const ngayChon = laNgay(sp.ngay) ? sp.ngay : null
   const thuongHieu = await docThuongHieu()
   const kho = await docKho(async (store) => {
@@ -21,7 +22,8 @@ export default async function TrangHocMau({ searchParams }: { searchParams: Tham
     return {
       cacCum,
       cum,
-      view: cum === null ? null : viewHocMau(thuHang, cum, ngayChon, moc, thuongHieu.danhSach),
+      cacSan: cacSanCoThuHang(thuHang, moc),
+      view: cum === null ? null : viewHocMau(thuHang, cum, ngayChon, moc, thuongHieu.danhSach, sanChon),
       mangCo: cumMangCoThuongHieu([...thuHang.map((x) => x.tuKhoa), ...luotTim.map((x) => x.tuKhoa)], thuongHieu.danhSach),
     }
   })
@@ -34,7 +36,7 @@ export default async function TrangHocMau({ searchParams }: { searchParams: Tham
         duongDan="/thi-truong/hoc-mau"
         moc={moc}
         mocThamSo={mocThamSo}
-        giu={{ cum: kho?.cum ?? undefined }}
+        giu={{ cum: kho?.cum ?? undefined, san: kho?.view?.san }}
       />
       {kho === null ? (
         <KhoHong />
@@ -62,6 +64,16 @@ export default async function TrangHocMau({ searchParams }: { searchParams: Tham
                   </select>
                 </label>
                 <label className="o">
+                  Sàn
+                  <select name="san" defaultValue={kho.view.san}>
+                    {kho.cacSan.map((s) => (
+                      <option key={s} value={s}>
+                        {nhanSanThuHang(s)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="o">
                   Ngày chụp
                   <select name="ngay" defaultValue={kho.view.ngay ?? ''}>
                     {[...kho.view.cacNgay].reverse().map((ng) => (
@@ -82,6 +94,10 @@ export default async function TrangHocMau({ searchParams }: { searchParams: Tham
                   dùng cụm này cho sản phẩm của bạn.
                 </p>
               ) : null}
+              <p>
+                <Nhan kieu={kho.view.san === 'etsy' ? undefined : 'xanh'}>Sàn: {nhanSanThuHang(kho.view.san)}</Nhan>{' '}
+                {kho.view.cacSan.length > 1 ? `Cụm này có số của ${kho.view.cacSan.length} sàn; các con số dưới đây chỉ tính trên một sàn.` : ''}
+              </p>
               <p>
                 Cụm <strong>&quot;{kho.cum}&quot;</strong>, chụp ngày <strong>{ngayHienThi(kho.view.ngay)}</strong>: <strong>{soHienThi(kho.view.mau.length)}</strong>{' '}
                 mẫu tự nhiên

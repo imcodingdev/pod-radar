@@ -128,7 +128,7 @@ export function nhanNguonLuotTim(ma: string): string {
   return NHAN_NGUON_LUOT_TIM[ma] ?? ma
 }
 
-const NHAN_SAN: Record<string, string> = { etsy: 'Etsy', amazon: 'Amazon', khac: 'Web riêng / khác' }
+const NHAN_SAN: Record<string, string> = { etsy: 'Etsy', amazon: 'Amazon', shopify: 'Shopify', khac: 'Web riêng / khác' }
 
 export function nhanSan(ma: string | null | undefined): string {
   return (ma && NHAN_SAN[ma]) || 'Web riêng / khác'

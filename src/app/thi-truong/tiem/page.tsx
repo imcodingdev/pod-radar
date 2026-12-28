@@ -30,14 +30,15 @@ function FormTiem({ tiem }: { tiem: TiemTheoDoiRecord | null }) {
           <select name="san" defaultValue={tiem?.san ?? 'khac'}>
             <option value="etsy">Etsy</option>
             <option value="amazon">Amazon</option>
+            <option value="shopify">Shopify (web riêng dựng bằng Shopify)</option>
             <option value="khac">Web riêng / khác</option>
           </select>
           <span className="goi-y">&nbsp;</span>
         </label>
         <label className="o">
           Tên shop hoặc địa chỉ web
-          <input type="text" name="maNgoai" className="dai" defaultValue={tiem?.maNgoai ?? ''} maxLength={300} placeholder="TenShopEtsy hoặc https://tiem-vi-du.com" />
-          <span className="goi-y">với Etsy: đúng tên shop trên Etsy</span>
+          <input type="text" name="maNgoai" className="dai" defaultValue={tiem?.maNgoai ?? ''} maxLength={300} placeholder="TenShopEtsy hoặc ten-shop.com" />
+          <span className="goi-y">với Etsy: đúng tên shop trên Etsy · với Shopify: tên miền của shop</span>
         </label>
       </div>
       <div className="hang-o" style={{ marginTop: 10 }}>

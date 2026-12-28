@@ -112,6 +112,28 @@ export interface LichSuItem {
   soDanhGia?: number | null
 }
 
+/** Sàn mặc định của dòng thứ hạng không ghi sàn (dữ liệu trước khi có cột `san`, file tải tay, bộ thu Etsy). */
+export const SAN_MAC_DINH = 'etsy'
+
+export function sanCuaDong(x: { san?: string | null }): string {
+  return x.san ? x.san : SAN_MAC_DINH
+}
+
+/** Các sàn có trang kết quả của một cụm từ. Sàn mặc định đứng đầu nếu có. */
+export function cacSanCuaCum(thuHang: ThuHangRecord[], tuKhoa: string): string[] {
+  const san = [...new Set(thuHang.filter((x) => x.tuKhoa === tuKhoa).map(sanCuaDong))].sort()
+  return san.includes(SAN_MAC_DINH) ? [SAN_MAC_DINH, ...san.filter((s) => s !== SAN_MAC_DINH)] : san
+}
+
+/**
+ * Các dòng thứ hạng của một cụm từ trên MỘT sàn. Không nêu sàn thì lấy sàn đầu tiên của cụm
+ * (sàn mặc định nếu có): thứ hạng Google Shopping không bao giờ trộn với thứ hạng Etsy.
+ */
+export function thuHangCuaCum(thuHang: ThuHangRecord[], tuKhoa: string, san?: string | null): ThuHangRecord[] {
+  const chon = san ?? cacSanCuaCum(thuHang, tuKhoa)[0] ?? SAN_MAC_DINH
+  return thuHang.filter((x) => x.tuKhoa === tuKhoa && sanCuaDong(x) === chon)
+}
+
 /** Lịch sử của một mẫu với một cụm từ. Ngày KHÔNG có ảnh chụp thì không nằm trong danh sách. */
 export function lichSu(cacNgayCoAnhChup: string[], dong: ThuHangRecord[]): LichSuItem[] {
   return cacNgayCoAnhChup.map((ngay) => {
@@ -128,14 +150,15 @@ export function lichSu(cacNgayCoAnhChup: string[], dong: ThuHangRecord[]): LichS
 }
 
 /** Các ngày có ảnh chụp trang tìm kiếm của một cụm từ, xếp tăng dần. */
-export function cacNgayChupTimKiem(thuHang: ThuHangRecord[], tuKhoa: string): string[] {
-  return [...new Set(thuHang.filter((x) => x.tuKhoa === tuKhoa).map((x) => x.ngay))].sort()
+export function cacNgayChupTimKiem(thuHang: ThuHangRecord[], tuKhoa: string, san?: string | null): string[] {
+  return [...new Set(thuHangCuaCum(thuHang, tuKhoa, san).map((x) => x.ngay))].sort()
 }
 
 /** Lịch sử của một mẫu với một cụm từ, đọc thẳng từ bảng ThuHang. */
-export function lichSuCuaMau(thuHang: ThuHangRecord[], tuKhoa: string, maSanPham: string): LichSuItem[] {
-  const cuaMau = thuHang.filter((x) => x.tuKhoa === tuKhoa && x.maSanPham === maSanPham)
-  return lichSu(cacNgayChupTimKiem(thuHang, tuKhoa), cuaMau)
+export function lichSuCuaMau(thuHang: ThuHangRecord[], tuKhoa: string, maSanPham: string, san?: string | null): LichSuItem[] {
+  const cuaCum = thuHangCuaCum(thuHang, tuKhoa, san)
+  const cuaMau = cuaCum.filter((x) => x.maSanPham === maSanPham)
+  return lichSu([...new Set(cuaCum.map((x) => x.ngay))].sort(), cuaMau)
 }
 
 /** Vị trí tự nhiên tốt nhất từng thấy. null khi mẫu chỉ xuất hiện bằng quảng cáo. */
@@ -147,12 +170,13 @@ export function hangTotNhat(ls: LichSuItem[]): number | null {
 // ---------- Bài 8: học mẫu bán chạy, cờ thương hiệu ----------
 
 /** Các mẫu TỰ NHIÊN trong lần chụp gần nhất của một cụm từ. */
-export function mauTuNhienGanNhat(thuHang: ThuHangRecord[], tuKhoa: string): { ngay: string | null; mau: ThuHangRecord[] } {
-  const cacNgay = cacNgayChupTimKiem(thuHang, tuKhoa)
+export function mauTuNhienGanNhat(thuHang: ThuHangRecord[], tuKhoa: string, san?: string | null): { ngay: string | null; mau: ThuHangRecord[] } {
+  const cuaCum = thuHangCuaCum(thuHang, tuKhoa, san)
+  const cacNgay = [...new Set(cuaCum.map((x) => x.ngay))].sort()
   const ngay = cacNgay[cacNgay.length - 1] ?? null
   if (ngay === null) return { ngay: null, mau: [] }
-  const mau = thuHang
-    .filter((x) => x.tuKhoa === tuKhoa && x.ngay === ngay && !x.quangCao)
+  const mau = cuaCum
+    .filter((x) => x.ngay === ngay && !x.quangCao)
     .sort((a, b) => a.o - b.o)
   return { ngay, mau }
 }

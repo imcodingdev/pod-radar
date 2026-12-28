@@ -1,5 +1,5 @@
 import type { PrismaClient } from '../../generated/prisma/client'
-import type { LuotGoi, SoLuotGoi, TrangThaiLuot } from './nganSach'
+import type { LuotGoi, SoLuotGoi, SoViecCho, TrangThaiLuot, ViecCho } from './nganSach'
 import type { HanhDong, KetQuaQuyetDinh, QuyetDinhRecord } from './quyetDinh'
 import type { KhoStore } from './store'
 import type {
@@ -65,7 +65,7 @@ function raMucTieu(d: DongMucTieu): MucTieuRecord {
     ma: d.ma,
     nguon: d.nguon,
     ten: d.ten,
-    loai: d.loai === 'tiem' ? 'tiem' : 'tim-kiem',
+    loai: d.loai === 'tiem' ? 'tiem' : d.loai === 'luot-tim' ? 'luot-tim' : 'tim-kiem',
     nong: d.nong,
     lanThuCuoi: d.lanThuCuoi,
     tamDung: d.tamDung,
@@ -227,10 +227,12 @@ export class StorePrisma implements KhoStore {
   }
 
   async upsertThuHang(data: ThuHangRecord): Promise<ThuHangRecord> {
+    // Dòng không ghi sàn là sàn mặc định 'etsy', kể cả khi ghi đè một dòng cũ.
+    const dong = { ...data, san: data.san ?? 'etsy' }
     return this.db.thuHang.upsert({
       where: { ngay_tuKhoa_maSanPham: { ngay: data.ngay, tuKhoa: data.tuKhoa, maSanPham: data.maSanPham } },
-      create: data,
-      update: data,
+      create: dong,
+      update: dong,
     })
   }
 
@@ -368,5 +370,24 @@ export class SoLuotGoiPrisma implements SoLuotGoi {
 
   async danhDauDaThu(maMucTieu: string, ngay: string) {
     await this.db.mucTieuThu.update({ where: { ma: maMucTieu }, data: { lanThuCuoi: ngay } })
+  }
+}
+
+/** Sổ việc đang chờ ghi vào bảng ViecChoThu: bền qua các lần chạy, nên việc đã trả tiền không bị đăng lại. */
+export class SoViecChoPrisma implements SoViecCho {
+  constructor(private readonly db: PrismaClient) {}
+
+  async danhSach(nguon: string): Promise<ViecCho[]> {
+    const dong = await this.db.viecChoThu.findMany({ where: { nguon }, orderBy: [{ ngayDang: 'asc' }, { ma: 'asc' }] })
+    return dong.map((d) => ({ ma: d.ma, nguon: d.nguon, mucTieu: d.mucTieu, tuKhoa: d.tuKhoa, ngayDang: d.ngayDang, luc: d.luc.toISOString() }))
+  }
+
+  async them(viec: ViecCho) {
+    const dong = { nguon: viec.nguon, mucTieu: viec.mucTieu, tuKhoa: viec.tuKhoa, ngayDang: viec.ngayDang, luc: new Date(viec.luc) }
+    await this.db.viecChoThu.upsert({ where: { ma: viec.ma }, create: { ma: viec.ma, ...dong }, update: dong })
+  }
+
+  async xoa(ma: string) {
+    await this.db.viecChoThu.deleteMany({ where: { ma } })
   }
 }

@@ -1,7 +1,7 @@
 export type NguonTho = 'tiem' | 'tim-kiem' | 'tu-khoa'
 /** da_thay: file thô đã đổi nội dung và được nạp lại; dòng biên bản cũ chỉ còn để xem lịch sử. */
 export type KetQuaNap = 'ok' | 'loi' | 'cho_xem' | 'tu_choi' | 'da_thay'
-export type San = 'etsy' | 'amazon' | 'khac'
+export type San = 'etsy' | 'amazon' | 'shopify' | 'khac'
 
 export interface LanNapRecord {
   id: number
@@ -88,6 +88,11 @@ export interface ThuHangRecord {
   gia: number
   soDanhGia: number | null
   lanNapId: number
+  /**
+   * Trang kết quả này của sàn nào: 'etsy' (mặc định, gồm cả file không ghi sàn) hoặc 'google-shopping'.
+   * Thứ hạng của hai sàn KHÔNG trộn với nhau: mọi phép tính lọc theo một sàn.
+   */
+  san?: string
 }
 
 /** Thẻ nguồn (bài 2) kèm hai cột ngân sách (bài 10). chiPhiThang tính bằng cent. */
@@ -106,12 +111,15 @@ export interface NguonRecord {
   nghiGiuaLuotMs: number
 }
 
-/** Mục tiêu của bộ thu. loai 'tiem': ten là mã tiệm trong TiemTheoDoi; loai 'tim-kiem': ten là cụm từ. */
+/**
+ * Mục tiêu của bộ thu. loai 'tiem': ten là mã tiệm trong TiemTheoDoi; loai 'tim-kiem': ten là cụm từ;
+ * loai 'luot-tim' (chỉ nguồn dataforseo): lượt tìm hằng tháng của mọi cụm tìm đang chạy, ten là nhãn cố định.
+ */
 export interface MucTieuRecord {
   ma: string
   nguon: string
   ten: string
-  loai: 'tiem' | 'tim-kiem'
+  loai: 'tiem' | 'tim-kiem' | 'luot-tim'
   nong: boolean
   lanThuCuoi: string | null
   tamDung: boolean
