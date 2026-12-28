@@ -22,7 +22,7 @@ Chạy lại `cai-dat.cmd` bao nhiêu lần cũng được: lệnh không xoá d
 |---|---|
 | Website riêng | Mở shop ở trang Tiệm theo dõi, dán danh sách sản phẩm chép từ Excel hoặc Google Sheets, xem trước, bấm Lưu |
 | Amazon | Tải file CSV lên ở trang Nạp dữ liệu (cột như các file trong `mau/market-en/tiem/`) |
-| Etsy | Trang Kế hoạch thu: thêm shop và cụm từ, bấm Thu ngay. Cần khoá Etsy của bạn |
+| Etsy | Dán danh sách sản phẩm hoặc tải CSV như hai dòng trên. Có khoá Etsy thì thêm đường tự động ở trang Kế hoạch thu |
 
 Lượt tìm hằng tháng: tải file CSV xuất từ công cụ từ khoá, hoặc nhập tay ở trang Lượt tìm.
 
@@ -30,7 +30,14 @@ App không tự đọc website của người khác và không có đường t�
 
 ### Khoá Etsy
 
-Đăng ký một ứng dụng ở trang dành cho nhà phát triển của Etsy để nhận keystring và shared secret. Mở file `.env` bằng Notepad, điền:
+Đường tự động cho Etsy là tuỳ chọn; không có khoá thì kho vẫn dùng đủ bằng dán và CSV.
+
+Etsy đã ngừng cho tạo ứng dụng cá nhân mới. Hiện có hai trường hợp:
+
+- Bạn đã có ứng dụng Etsy từ trước: dùng keystring và shared secret của ứng dụng đó.
+- Bạn có shop Etsy và chưa có ứng dụng nào: xin Seller API Access ở etsy.com/developers. Loại khoá này Etsy cấp để làm việc với shop của chính bạn; tính tới 28/12/2026 chưa xác nhận được nó có đọc được sản phẩm công khai của shop khác hay không. Điền khoá rồi thu thử một shop nhỏ: nếu kho báo bị chặn thì dùng đường dán và CSV.
+
+Mở file `.env` bằng Notepad, điền:
 
 ```
 ETSY_API_KEY=keystring:shared_secret
