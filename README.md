@@ -22,7 +22,7 @@ Chạy lại `cai-dat.cmd` bao nhiêu lần cũng được: lệnh không xoá d
 |---|---|
 | Website riêng | Mở shop ở trang Tiệm theo dõi, dán danh sách sản phẩm chép từ Excel hoặc Google Sheets, xem trước, bấm Lưu |
 | Amazon | Tải file CSV lên ở trang Nạp dữ liệu (cột như các file trong `mau/market-en/tiem/`) |
-| Etsy | Dán danh sách sản phẩm hoặc tải CSV như hai dòng trên. Có khoá Etsy thì thêm đường tự động ở trang Kế hoạch thu |
+| Etsy | Nhờ trợ lý AI lấy số từ PodMax rồi dán vào kho: xem `NGUON-PODMAX.md`. Hoặc dán tay, tải CSV như hai dòng trên. Có khoá Etsy thì thêm đường tự động ở trang Kế hoạch thu |
 
 Lượt tìm hằng tháng: tải file CSV xuất từ công cụ từ khoá, hoặc nhập tay ở trang Lượt tìm.
 
