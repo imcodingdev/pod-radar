@@ -22,6 +22,20 @@ export interface TiemTheoDoiRecord {
   san: San
   maNgoai: string | null
   ghiChu?: string | null
+  motPhan?: boolean
+}
+
+export interface ChuDeRecord {
+  id: number
+  ten: string
+  taoNgay: string
+}
+
+/** `chuDeId` null nghĩa là cụm bị bỏ qua. */
+export interface CumChuDeRecord {
+  cum: string
+  hien: string
+  chuDeId: number | null
 }
 
 export interface AnhChupSanPhamRecord {
@@ -36,6 +50,7 @@ export interface AnhChupSanPhamRecord {
   url: string | null
   tienTe: string | null
   lanNapId: number
+  ngayDang?: string | null
 }
 
 export interface SanPhamTiemRecord {
@@ -45,6 +60,7 @@ export interface SanPhamTiemRecord {
   lanDauThay: string
   lanChupTruoc: string | null
   lanCuoiThay: string
+  ngayDang?: string | null
 }
 
 export interface DongBiLoaiRecord {

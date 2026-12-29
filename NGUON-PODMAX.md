@@ -34,7 +34,8 @@ Lần sau dùng lại đúng câu này, để các lần chụp so được vớ
 ## Đọc số này thế nào
 
 - PodMax trả về nhóm listing bán chạy và nhóm mới nhất của shop (khoảng hai chục dòng), không phải toàn bộ shop. Trong kho, "Không còn thấy" với shop lấy theo đường này nghĩa là listing rời khỏi hai nhóm đó, chưa chắc đã bị gỡ.
-- "Sản phẩm mới" vì thế đáng tin hơn "Không còn thấy": listing vừa xuất hiện trong nhóm mới nhất là shop vừa lên thật.
+- "Sản phẩm mới" đáng tin hơn "Không còn thấy", nhưng vẫn lẫn hai thứ: listing shop vừa lên, và listing cũ vừa lọt vào nhóm bán chạy. Kho không phân biệt được hai loại này.
+- Vì vậy, ở trang Tiệm theo dõi hãy đánh dấu "Kho chỉ thấy một phần tiệm này" cho mọi shop lấy theo đường này. Trang Chủ đề mẫu sẽ ghi "có thể đang lên" thay vì "đang lên" khi kết luận phải dựa vào các shop đó.
 - Cột Bán chạy ở đây là "có đơn trong 7 ngày theo PodMax đếm", khác nhãn bán chạy của sàn.
 - Kho không có số đánh giá từng listing từ nguồn này; ô đó hiện "—".
 - Số lượt bán PodMax đếm là số của PodMax. Ghi nguồn này ở trang Nguồn dữ liệu là loại "ước lượng", kèm tiền gói mỗi tháng, để trang Chi phí cho thấy nó có đáng tiền không.

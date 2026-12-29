@@ -18,6 +18,7 @@ export const CAC_MUC_MENU: Array<{ nhom: string; muc: MucMenu[] }> = [
   {
     nhom: 'Đọc thị trường',
     muc: [
+      { duongDan: '/thi-truong/chu-de', nhan: 'Chủ đề mẫu' },
       { duongDan: '/thi-truong/luot-tim', nhan: 'Lượt tìm' },
       { duongDan: '/thi-truong/thu-hang', nhan: 'Thứ hạng' },
       { duongDan: '/thi-truong/hoc-mau', nhan: 'Học mẫu bán chạy' },

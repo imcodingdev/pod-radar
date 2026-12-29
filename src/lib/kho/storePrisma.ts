@@ -20,6 +20,8 @@ import type {
   ThuHangRecord,
   TiemTheoDoiRecord,
   TuKhoaCoRecord,
+  ChuDeRecord,
+  CumChuDeRecord,
 } from './types'
 
 type DongLanNap = Awaited<ReturnType<PrismaClient['lanNap']['findFirstOrThrow']>>
@@ -45,7 +47,7 @@ function raLanNap(d: DongLanNap): LanNapRecord {
 }
 
 function raTiem(d: DongTiem): TiemTheoDoiRecord {
-  return { ma: d.ma, ten: d.ten, san: d.san as San, maNgoai: d.maNgoai, ghiChu: d.ghiChu }
+  return { ma: d.ma, ten: d.ten, san: d.san as San, maNgoai: d.maNgoai, ghiChu: d.ghiChu, motPhan: d.motPhan }
 }
 
 function raKiemTay(d: DongKiemTay): KiemTayRecord {
@@ -144,13 +146,55 @@ export class StorePrisma implements KhoStore {
   }
 
   async luuTiem(data: TiemTheoDoiRecord) {
-    const dong = { ten: data.ten, san: data.san, maNgoai: data.maNgoai, ghiChu: data.ghiChu ?? null }
+    const dong = { ten: data.ten, san: data.san, maNgoai: data.maNgoai, ghiChu: data.ghiChu ?? null, ...(data.motPhan === undefined ? {} : { motPhan: data.motPhan }) }
     const d = await this.db.tiemTheoDoi.upsert({
       where: { ma: data.ma },
       create: { ma: data.ma, ...dong },
       update: dong,
     })
     return raTiem(d)
+  }
+
+  async danhSachChuDe(): Promise<ChuDeRecord[]> {
+    return this.db.chuDe.findMany({ orderBy: { id: 'asc' } })
+  }
+
+  async taoChuDe(ten: string, taoNgay: string, cum: Omit<CumChuDeRecord, 'chuDeId'>): Promise<ChuDeRecord> {
+    return this.db.$transaction(async (tx) => {
+      const d = await tx.chuDe.create({ data: { ten, taoNgay } })
+      const cu = await tx.cumChuDe.findUnique({ where: { cum: cum.cum } })
+      if (cu?.chuDeId !== null && cu !== null) throw new Error(`Cụm đã thuộc chủ đề ${cu.chuDeId}`)
+      if (cu) await tx.cumChuDe.update({ where: { cum: cum.cum }, data: { hien: cum.hien, chuDeId: d.id } })
+      else await tx.cumChuDe.create({ data: { cum: cum.cum, hien: cum.hien, chuDeId: d.id } })
+      return d
+    })
+  }
+
+  async doiTenChuDe(id: number, ten: string): Promise<void> {
+    await this.db.chuDe.update({ where: { id }, data: { ten } })
+  }
+
+  async xoaChuDe(id: number): Promise<void> {
+    await this.db.$transaction(async (tx) => {
+      await tx.cumChuDe.deleteMany({ where: { chuDeId: id } })
+      await tx.chuDe.deleteMany({ where: { id } })
+    })
+  }
+
+  async danhSachCumChuDe(): Promise<CumChuDeRecord[]> {
+    return this.db.cumChuDe.findMany({ orderBy: { cum: 'asc' } })
+  }
+
+  async luuCumChuDe(data: CumChuDeRecord): Promise<void> {
+    await this.db.cumChuDe.upsert({
+      where: { cum: data.cum },
+      create: data,
+      update: { hien: data.hien, chuDeId: data.chuDeId },
+    })
+  }
+
+  async xoaCumChuDe(cum: string): Promise<void> {
+    await this.db.cumChuDe.deleteMany({ where: { cum } })
   }
 
   async themDongBiLoai(data: Omit<DongBiLoaiRecord, 'id'>): Promise<DongBiLoaiRecord> {

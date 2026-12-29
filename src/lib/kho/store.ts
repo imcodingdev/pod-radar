@@ -14,6 +14,8 @@ import type {
   ThuHangRecord,
   TiemTheoDoiRecord,
   TuKhoaCoRecord,
+  ChuDeRecord,
+  CumChuDeRecord,
 } from './types'
 
 /** Mọi thứ bộ nạp và các phép tính cần ở kho. Có hai bản: bộ nhớ (test) và Prisma (chạy thật). */
@@ -31,6 +33,14 @@ export interface KhoStore {
   timTiem(ma: string): Promise<TiemTheoDoiRecord | null>
   /** Thêm tiệm mới hoặc sửa tiệm đã có (theo mã). */
   luuTiem(data: TiemTheoDoiRecord): Promise<TiemTheoDoiRecord>
+
+  danhSachChuDe(): Promise<ChuDeRecord[]>
+  taoChuDe(ten: string, taoNgay: string, cum: Omit<CumChuDeRecord, 'chuDeId'>): Promise<ChuDeRecord>
+  doiTenChuDe(id: number, ten: string): Promise<void>
+  xoaChuDe(id: number): Promise<void>
+  danhSachCumChuDe(): Promise<CumChuDeRecord[]>
+  luuCumChuDe(data: CumChuDeRecord): Promise<void>
+  xoaCumChuDe(cum: string): Promise<void>
 
   themDongBiLoai(data: Omit<DongBiLoaiRecord, 'id'>): Promise<DongBiLoaiRecord>
   danhSachDongBiLoai(): Promise<DongBiLoaiRecord[]>

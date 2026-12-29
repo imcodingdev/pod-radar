@@ -47,6 +47,9 @@ function FormTiem({ tiem }: { tiem: TiemTheoDoiRecord | null }) {
           <input type="text" name="ghiChu" style={{ width: '100%' }} defaultValue={tiem?.ghiChu ?? ''} maxLength={500} placeholder="Vì sao theo dõi tiệm này" />
         </label>
       </div>
+      <label className="o" style={{ marginTop: 10 }}>
+        <span><input type="checkbox" name="motPhan" value="co" defaultChecked={tiem?.motPhan === true} /> Kho chỉ thấy một phần tiệm này (lấy qua PodMax, hoặc bộ thu báo file chưa đủ)</span>
+      </label>
     </FormKho>
   )
 }

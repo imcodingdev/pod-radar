@@ -385,3 +385,76 @@ code {
     grid-template-columns: 1fr;
   }
 }
+
+/* Vài nút nhỏ đứng cạnh nhau trong một ô bảng hoặc một mục gập. */
+.cac-nut {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.cac-nut .form-kho,
+.cac-nut .hang-o {
+  margin: 0;
+  gap: 6px;
+  align-items: center;
+}
+.cac-nut input[type='text'] {
+  width: 130px;
+}
+.bang-goi-y td {
+  overflow: visible;
+}
+
+/* Điện thoại: menu lên đầu trang thành một hàng vuốt ngang, bảng rộng thì vuốt ngang trong khung nội dung. */
+@media (max-width: 720px) {
+  .khung {
+    display: block;
+  }
+  .menu {
+    position: static;
+    width: auto;
+    display: flex;
+    align-items: center;
+    padding: 8px;
+    border-right: 0;
+    border-bottom: 1px solid #dfe3e8;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+  .menu .ten-app {
+    padding: 0 8px;
+  }
+  .menu .nhom {
+    display: none;
+  }
+  .menu > div {
+    display: contents;
+  }
+  .menu a.muc {
+    padding: 8px 10px;
+    border-left: 0;
+    border-bottom: 3px solid transparent;
+  }
+  .menu a.muc.dang-xem {
+    border-bottom-color: #0b5cad;
+  }
+  .noi-dung {
+    margin-left: 0;
+    padding: 16px 12px 48px;
+    overflow-x: auto;
+  }
+  .noi-dung > p,
+  .noi-dung > ul,
+  .noi-dung > .hop,
+  .noi-dung > .luoi-the,
+  .noi-dung > .dau-trang {
+    max-width: calc(100vw - 24px);
+  }
+  table.bang {
+    min-width: 760px;
+  }
+  input.dai {
+    width: 100%;
+  }
+}

@@ -14,6 +14,8 @@ import type {
   ThuHangRecord,
   TiemTheoDoiRecord,
   TuKhoaCoRecord,
+  ChuDeRecord,
+  CumChuDeRecord,
 } from './types'
 
 /** Tên file không kèm thư mục, chấp nhận cả dấu gạch chéo của Windows. */
@@ -36,6 +38,8 @@ export class StoreBoNho implements KhoStore {
   nguon: NguonRecord[] = []
   quyetDinh: QuyetDinhRecord[] = []
   mucTieu: MucTieuRecord[] = []
+  chuDe: ChuDeRecord[] = []
+  cumChuDe: CumChuDeRecord[] = []
   private nextId = 1
 
   async timLanNap(nguon: string, maBam: string) {
@@ -82,11 +86,54 @@ export class StoreBoNho implements KhoStore {
   }
 
   async luuTiem(data: TiemTheoDoiRecord) {
-    const moi = { ...data, ghiChu: data.ghiChu ?? null }
     const i = this.tiem.findIndex((x) => x.ma === data.ma)
+    const motPhan = data.motPhan ?? (i >= 0 ? this.tiem[i].motPhan : undefined)
+    const moi = { ...data, ghiChu: data.ghiChu ?? null, ...(motPhan === undefined ? {} : { motPhan }) }
     if (i >= 0) this.tiem[i] = moi
     else this.tiem.push(moi)
     return moi
+  }
+
+  async danhSachChuDe() {
+    return [...this.chuDe].sort((a, b) => a.id - b.id)
+  }
+
+  async taoChuDe(ten: string, taoNgay: string, cum: Omit<CumChuDeRecord, 'chuDeId'>) {
+    if (this.chuDe.some((x) => x.ten === ten)) throw new Error(`Tên chủ đề đã có: ${ten}`)
+    const cumCu = this.cumChuDe.find((x) => x.cum === cum.cum)
+    if (cumCu?.chuDeId !== null && cumCu !== undefined) throw new Error(`Cụm đã thuộc chủ đề ${cumCu.chuDeId}`)
+    const moi = { id: this.nextId++, ten, taoNgay }
+    this.chuDe.push(moi)
+    if (cumCu) Object.assign(cumCu, { hien: cum.hien, chuDeId: moi.id })
+    else this.cumChuDe.push({ ...cum, chuDeId: moi.id })
+    return moi
+  }
+
+  async doiTenChuDe(id: number, ten: string) {
+    if (this.chuDe.some((x) => x.id !== id && x.ten === ten)) throw new Error(`Tên chủ đề đã có: ${ten}`)
+    const i = this.chuDe.findIndex((x) => x.id === id)
+    if (i < 0) throw new Error(`Không tìm thấy chủ đề ${id}`)
+    this.chuDe[i] = { ...this.chuDe[i], ten }
+  }
+
+  async xoaChuDe(id: number) {
+    this.cumChuDe = this.cumChuDe.filter((x) => x.chuDeId !== id)
+    this.chuDe = this.chuDe.filter((x) => x.id !== id)
+  }
+
+  async danhSachCumChuDe() {
+    // So theo mã ký tự, cùng thứ tự với SQLite.
+    return [...this.cumChuDe].sort((a, b) => (a.cum < b.cum ? -1 : a.cum > b.cum ? 1 : 0))
+  }
+
+  async luuCumChuDe(data: CumChuDeRecord) {
+    const i = this.cumChuDe.findIndex((x) => x.cum === data.cum)
+    if (i >= 0) this.cumChuDe[i] = { ...data }
+    else this.cumChuDe.push({ ...data })
+  }
+
+  async xoaCumChuDe(cum: string) {
+    this.cumChuDe = this.cumChuDe.filter((x) => x.cum !== cum)
   }
 
   async themDongBiLoai(data: Omit<DongBiLoaiRecord, 'id'>) {

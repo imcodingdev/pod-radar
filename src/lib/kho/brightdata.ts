@@ -213,7 +213,7 @@ export async function thuBrightData(
     }
 
     const doc = docSanPhamApify(
-      sanPham.map((p) => ({ productId: p.id, handle: p.handle, title: p.title, variants: p.variants, currency: tienTe, url: chu(p.handle) ? `${tenMien}/products/${chu(p.handle)}` : '' })),
+      sanPham.map((p) => ({ productId: p.id, handle: p.handle, title: p.title, variants: p.variants, currency: tienTe, publishedAt: p.published_at, url: chu(p.handle) ? `${tenMien}/products/${chu(p.handle)}` : '' })),
       t.maTiem,
     )
     if (doc.dong.length === 0) {

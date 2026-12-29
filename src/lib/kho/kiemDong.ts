@@ -4,8 +4,16 @@ import type { CsvRow } from './csv'
 // Phép kiểm từng dòng của file tiệm (bài 4). File thuần: bộ nạp dùng khi ghi kho,
 // ô dán nhiều dòng dùng ngay trên trình duyệt để xem trước dòng nào sẽ bị loại.
 
-/** Thứ tự cột của file thô tiệm. Ba cột cuối do bộ thu và form nhập tay ghi thêm, bộ mẫu không có. */
-export const COT_FILE_TIEM = ['maTiem', 'maSanPham', 'ten', 'gia', 'soDanhGia', 'banChay', 'luotThich', 'url', 'tienTe']
+/** Thứ tự cột của file thô tiệm. Các cột cuối do bộ thu và form nhập tay ghi thêm, bộ mẫu không có. */
+export const COT_FILE_TIEM = ['maTiem', 'maSanPham', 'ten', 'gia', 'soDanhGia', 'banChay', 'luotThich', 'url', 'tienTe', 'ngayDang']
+
+/** Chỉ nhận ngày lịch có thật, đúng dạng YYYY-MM-DD. */
+export function docNgay(o: string | undefined): string | null {
+  if (o === undefined || !/^\d{4}-\d{2}-\d{2}$/.test(o.trim())) return null
+  const ngay = o.trim()
+  const d = new Date(`${ngay}T00:00:00.000Z`)
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === ngay ? ngay : null
+}
 
 /** Ô trống hoặc không phải số thì là null, KHÔNG thành 0. */
 export function docSo(o: string | undefined): number | null {

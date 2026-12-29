@@ -127,6 +127,22 @@ Kho dừng nguồn đó và nói rõ nguyên nhân; các nguồn khác vẫn ch�
 
 Trần ngày và nhịp nghỉ của từng nguồn sửa ở trang Kế hoạch thu. Các trần còn lại (tiền mỗi lần chạy actor, số sản phẩm mỗi tiệm, thời gian chờ) nằm trong `src/lib/kho/cauHinh.ts`.
 
+## Chủ đề mẫu: các tiệm đang cùng làm gì
+
+Trang Chủ đề mẫu gom sản phẩm của mọi tiệm theo cụm từ trong tiêu đề, để thấy chủ đề nào nhiều tiệm cùng lên mẫu.
+
+1. Cần ít nhất hai tiệm có sản phẩm, càng nhiều tiệm càng đáng tin.
+2. Kho gợi ý các cụm 1–3 từ lặp lại ở nhiều tiệm, đã bỏ các từ chỉ loại hàng (shirt, canvas, gift…). Cụm nào là một chủ đề thì bấm **Theo dõi**; cùng nghĩa với chủ đề đã có thì gõ tên chủ đề rồi bấm **Gộp**; còn lại bấm **Bỏ qua**. Lần đầu mất chừng 15 phút dọn danh sách, về sau chỉ còn cụm mới.
+3. Bấm vào một chủ đề để xem từng mẫu, giá, từ hay đi kèm, rồi **Ghi quyết định** với bằng chứng điền sẵn.
+
+Đọc số cho đúng:
+
+- Số ở đây cho biết các tiệm đang **lên mẫu gì**, không cho biết mẫu nào **bán được**.
+- "Đang lên" cần từ 3 mẫu mới trong 30 ngày, nhiều hơn 30 ngày trước đó, và ít nhất hai tiệm cùng tăng. Muốn so được thì mỗi tiệm phải được chụp đều (ít nhất mỗi tuần một lần) trong 60 ngày.
+- Riêng tiệm Shopify thu qua Apify hoặc Bright Data có thể so được ngay từ lần thu đầu nếu dịch vụ trả về ngày đăng của từng mẫu. **Phần này chưa được xác nhận bằng lượt thu thật**: sau lượt đầu, mở file trong `thi-truong-tho/` xem cột `ngayDang` có số không. Cột trống thì kho tính theo cách thường.
+- "Sản phẩm mới" ở trang Tổng quan và trang tiệm đếm theo ngày kho thấy lần đầu, còn trang này ưu tiên ngày đăng, nên hai con số có thể khác nhau.
+- Kho chỉ đọc chữ trong tiêu đề. Mẫu không ghi chủ đề trong tiêu đề thì không gom được. Phần gợi ý đã thử trên tiêu đề thật của hơn 50 shop Etsy bán canvas, áo và cốc (29/12/2026): trong 20 dòng đầu còn khoảng 4–6 dòng không phải chủ đề, bạn bấm Bỏ qua. Từ nào hay lọt vào thì thêm vào `src/lib/kho/tuLoaiHang.ts`. Danh sách từ chỉ loại hàng hiện là tiếng Anh.
+
 ## Kho kiểm dữ liệu thế nào
 
 - Giá lưu bằng cent USD. Dòng có giá ngoài khoảng 1–500 USD, sai shop, hoặc tiền tệ khác USD bị loại kèm lý do, xem ở trang Kiểm dữ liệu.

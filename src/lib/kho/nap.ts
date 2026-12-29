@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { CAU_HINH_KHO } from './cauHinh'
 import { docCsv, docCsvThanhBanGhi } from './csv'
-import { docChu, docSo, kiemTraDongTiem } from './kiemDong'
+import { docChu, docNgay, docSo, kiemTraDongTiem } from './kiemDong'
 import type { KhoStore } from './store'
 import type { AnhChupSanPhamRecord, FileSource, KetQuaNap, LanNapRecord, NguonFile, NguonTho } from './types'
 
@@ -214,6 +214,20 @@ async function napTiem(
   // Lần chụp liền trước CỦA TIỆM NÀY, lấy trước khi ghi các dòng của file này.
   const ngayTruoc = await store.ngayChupLienTruoc(maTiem, ngayThu)
   const daBiet = new Map((await store.danhSachSanPhamTiem(maTiem)).map((x) => [x.maSanPham, x]))
+  // Ngày đăng sớm nhất đã biết của từng mã. Nạp lại file của một ngày đã có ảnh chụp thì số của ngày đó sắp bị thay,
+  // nên phải tính lại từ các ngày khác; ngày mới thì mốc trong SanPhamTiem là đủ, khỏi đọc cả lịch sử tiệm.
+  const ngayDangCu = new Map<string, string>()
+  const giuNgayDang = (maSanPham: string, ngay: string | null | undefined) => {
+    const cu = ngayDangCu.get(maSanPham)
+    if (ngay && (!cu || ngay < cu)) ngayDangCu.set(maSanPham, ngay)
+  }
+  if ((await store.danhSachAnhChup({ maTiem, ngay: ngayThu })).length > 0) {
+    for (const x of await store.danhSachAnhChup({ maTiem })) {
+      if (x.ngay !== ngayThu) giuNgayDang(x.maSanPham, x.ngayDang)
+    }
+  } else {
+    for (const x of daBiet.values()) giuNgayDang(x.maSanPham, x.ngayDang)
+  }
 
   for (const x of tot) {
     const d = x.d
@@ -229,6 +243,7 @@ async function napTiem(
       url: docDuongDan(d.url),
       tienTe: docChu(d.tienTe),
       lanNapId: lan.id,
+      ngayDang: docNgay(d.ngayDang),
     }
     await store.upsertAnhChup(anh)
   }
@@ -249,6 +264,7 @@ async function napTiem(
           ten: d.ten,
           lanDauThay: ngayThu < cu.lanDauThay ? ngayThu : cu.lanDauThay,
           lanCuoiThay: ngayThu > cu.lanCuoiThay ? ngayThu : cu.lanCuoiThay,
+          ngayDang: [ngayDangCu.get(d.maSanPham), docNgay(d.ngayDang)].filter((x): x is string => Boolean(x)).sort()[0] ?? null,
         }
       : {
           maTiem,
@@ -257,6 +273,7 @@ async function napTiem(
           lanDauThay: ngayThu,
           lanChupTruoc: ngayTruoc,
           lanCuoiThay: ngayThu,
+          ngayDang: docNgay(d.ngayDang),
         }
     await store.upsertSanPhamTiem(moi)
     daBiet.set(d.maSanPham, moi)
@@ -436,6 +453,11 @@ async function goSoLieuCu(store: KhoStore, cu: LanNapRecord, coMat: Set<string>)
         lanDauThay,
         lanChupTruoc: lanDauThay === sp.lanDauThay ? sp.lanChupTruoc : await store.ngayChupLienTruoc(maTiem, lanDauThay),
         lanCuoiThay: sp.lanCuoiThay === ngay ? cacNgay[cacNgay.length - 1] : sp.lanCuoiThay,
+        ngayDang: anh
+          .filter((x) => x.maSanPham === maSanPham)
+          .map((x) => x.ngayDang)
+          .filter((x): x is string => Boolean(x))
+          .sort()[0] ?? null,
       })
     }
   }

@@ -19,6 +19,7 @@ export async function luuTiem(duLieu: FormData): Promise<KetQuaForm> {
   const san = oChu(duLieu, 'san') as San
   let maNgoai = oChu(duLieu, 'maNgoai')
   const ghiChu = oChu(duLieu, 'ghiChu')
+  const motPhan = duLieu.get('motPhan') === 'co'
   if (!laMa(ma)) return { loi: 'Mã tiệm chỉ gồm chữ không dấu, số và gạch nối, tối đa 40 ký tự. Ví dụ: T01 hoặc canvas-nha-may.' }
   if (ten === '') return { loi: 'Thiếu tên tiệm.' }
   if (ten.length > 120) return { loi: 'Tên tiệm dài quá 120 ký tự.' }
@@ -38,7 +39,7 @@ export async function luuTiem(duLieu: FormData): Promise<KetQuaForm> {
     const daCo = await store.timTiem(ma)
     if (cheDo !== 'sua' && daCo) return { loi: `Mã ${ma} đã dùng cho tiệm "${daCo.ten}". Chọn mã khác, hoặc bấm Sửa ở dòng của tiệm đó.` }
     if (cheDo === 'sua' && !daCo) return { loi: `Không tìm thấy tiệm mang mã ${ma}.` }
-    await store.luuTiem({ ma, ten, san, maNgoai: maNgoai === '' ? null : maNgoai, ghiChu: ghiChu === '' ? null : ghiChu })
+    await store.luuTiem({ ma, ten, san, maNgoai: maNgoai === '' ? null : maNgoai, ghiChu: ghiChu === '' ? null : ghiChu, motPhan })
     revalidatePath('/', 'layout')
     return { xong: cheDo === 'sua' ? `Đã lưu thay đổi của tiệm ${ten}.` : `Đã thêm tiệm ${ten}.`, xemTiep: { nhan: 'Nhập sản phẩm của tiệm này', duongDan: `/thi-truong/tiem/${ma}` } }
   } catch (loi) {

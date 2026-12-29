@@ -3,7 +3,7 @@ import { ghiCsv } from './csv'
 import type { RawWriter } from './etsy'
 import { COT_FILE_TIEM } from './kiemDong'
 import { nguonDangNgat, xepUuTien, type MucTieuThu, type SoLuotGoi, type TrangThaiLuot } from './nganSach'
-import { cheBiMat, chu, doLaRaCent, goiCoHan, laDoiTuong, mang, nghiThat, type HttpFetch, type Json, type KetQuaGoi, type KetQuaThuNguon } from './thuChung'
+import { cheBiMat, chu, doLaRaCent, goiCoHan, laDoiTuong, mang, ngayTuThoiDiem, nghiThat, type HttpFetch, type Json, type KetQuaGoi, type KetQuaThuNguon } from './thuChung'
 
 // Bộ thu Apify: chạy actor trovevault~shopify-products-scraper để đọc toàn bộ sản phẩm của một shop Shopify.
 // File này thuần: `fetch`, chỗ ghi file, sổ lượt gọi, hàm nghỉ và đồng hồ đều nhận qua tham số.
@@ -111,6 +111,7 @@ export function docSanPhamApify(items: unknown, maTiem: string): KetQuaDocApify 
       luotThich: '',
       url: chu(sp.url),
       tienTe: chu(sp.currency).trim().toUpperCase(),
+      ngayDang: ngayTuThoiDiem(sp.publishedAt),
     })
   }
   return kq

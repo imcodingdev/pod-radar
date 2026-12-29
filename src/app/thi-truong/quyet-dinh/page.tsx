@@ -6,6 +6,8 @@ import { noiMoc } from '../../../lib/kho/menu'
 import type { BangChungInput, QuyetDinhRecord } from '../../../lib/kho/quyetDinh'
 import { BANG_CHUNG, LOAI_SO, NGUON_THUONG_DUNG } from '../../../lib/kho/viewNguon'
 import { cumDangXem, goiYBangChung, NHAN_HANH_DONG, QUYET_DINH_TOI_THIEU, viewQuyetDinh } from '../../../lib/kho/viewQuyetDinh'
+import { bangChungChuDe } from '../../../lib/kho/viewChuDe'
+import { docDuLieuChuDe } from '../../../lib/kho/chuDe'
 import { docKho, docThuongHieu } from '../../../lib/mayChu'
 import { ghiKetQua, taoQuyetDinh } from './actions'
 
@@ -61,25 +63,34 @@ export default async function TrangQuyetDinh({ searchParams }: { searchParams: T
   const sp = await searchParams
   const moc = docMoc(sp.moc)
   const mocThamSo = laNgay(sp.moc) ? sp.moc : null
-  const cum = typeof sp.cum === 'string' ? sp.cum.replace(/\s+/g, ' ').trim().slice(0, 200) : ''
+  const chuDeId = typeof sp.chuDe === 'string' && /^\d{1,9}$/.test(sp.chuDe) ? Number(sp.chuDe) : null
+  const cumNhap = typeof sp.cum === 'string' ? sp.cum.replace(/\s+/g, ' ').trim().slice(0, 200) : ''
   const thuongHieu = (await docThuongHieu()).danhSach
   const kho = await docKho(async (store) => {
-    const [quyetDinh, luotTim, thuHang, sanPham, nguon] = await Promise.all([
+    const [quyetDinh, luotTim, thuHang, sanPham, nguon, duLieuChuDe] = await Promise.all([
       store.danhSachQuyetDinh(),
       store.danhSachLuotTim(),
       store.danhSachThuHang(),
       store.danhSachSanPhamTiem(),
       store.danhSachNguon(),
+      chuDeId === null ? null : docDuLieuChuDe(store, moc),
     ])
     const duLieu = { luotTim, thuHang, sanPham }
+    const chuDe = duLieuChuDe?.chuDe.find((x) => x.id === chuDeId) ?? null
+    const cum = chuDe?.ten ?? cumNhap
+    const bangChung = duLieuChuDe && chuDe ? bangChungChuDe(duLieuChuDe, chuDe.id, duLieu, moc) : { dong: [], soBo: 0 }
     return {
       view: viewQuyetDinh(quyetDinh, moc),
       dangXem: cumDangXem(duLieu, quyetDinh, thuongHieu, moc),
-      goiY: cum === '' ? [] : goiYBangChung(cum, duLieu, moc),
+      goiY: chuDe ? bangChung.dong : cum === '' ? [] : goiYBangChung(cum, duLieu, moc),
+      soBo: bangChung.soBo,
+      cum,
+      laChuDe: chuDe !== null,
       cacCum: [...new Set([...luotTim.map((x) => x.tuKhoa), ...thuHang.map((x) => x.tuKhoa)])].sort(),
       maNguon: [...new Set([...nguon.map((n) => n.ma), ...NGUON_THUONG_DUNG.map((n) => n.ma)])].sort(),
     }
   })
+  const cum = kho?.cum ?? cumNhap
 
   return (
     <>
@@ -89,7 +100,7 @@ export default async function TrangQuyetDinh({ searchParams }: { searchParams: T
         duongDan="/thi-truong/quyet-dinh"
         moc={moc}
         mocThamSo={mocThamSo}
-        giu={{ cum: cum || undefined }}
+        giu={{ cum: kho?.laChuDe ? undefined : cum || undefined, chuDe: kho?.laChuDe ? String(chuDeId) : undefined }}
       />
       {kho === null ? (
         <KhoHong />
@@ -191,6 +202,7 @@ export default async function TrangQuyetDinh({ searchParams }: { searchParams: T
             <p className="mo">Gõ cụm từ rồi bấm nút: kho sẽ điền sẵn các dòng bằng chứng đang có để bạn sửa câu chữ trước khi ghi.</p>
           ) : (
             <div className="hop">
+              {kho.soBo > 0 ? <p className="mo">Chủ đề này có nhiều cụm: đã bỏ bớt {kho.soBo} dòng bằng chứng, giữ các dòng có lượt tìm cao nhất.</p> : null}
               <FormKho key={cum} hanhDong={taoQuyetDinh} nut="Ghi vào sổ quyết định" dangChay="Đang ghi…">
                 <input type="hidden" name="tuKhoa" value={cum} />
                 <input type="hidden" name="bc_so" value={kho.goiY.length + SO_DONG_TU_GO} />

@@ -1,0 +1,18 @@
+CREATE TABLE "ChuDe" (
+    "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    "ten" TEXT NOT NULL,
+    "taoNgay" TEXT NOT NULL
+);
+
+CREATE UNIQUE INDEX "ChuDe_ten_key" ON "ChuDe"("ten");
+
+CREATE TABLE "CumChuDe" (
+    "cum" TEXT NOT NULL PRIMARY KEY,
+    "hien" TEXT NOT NULL,
+    "chuDeId" INTEGER,
+    CONSTRAINT "CumChuDe_chuDeId_fkey" FOREIGN KEY ("chuDeId") REFERENCES "ChuDe" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+ALTER TABLE "TiemTheoDoi" ADD COLUMN "motPhan" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "AnhChupSanPham" ADD COLUMN "ngayDang" TEXT;
+ALTER TABLE "SanPhamTiem" ADD COLUMN "ngayDang" TEXT;

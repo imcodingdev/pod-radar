@@ -109,7 +109,7 @@ export function viewThuHang(thuHang: ThuHangRecord[], tuKhoa: string, moc: strin
 // ---------- Học mẫu bán chạy ----------
 
 /** Từ nối tiếng Anh và tiếng Việt không dấu hay gặp trong tiêu đề, không nói gì về sản phẩm. */
-const TU_BO = new Set([
+export const TU_BO = new Set([
   'the', 'and', 'for', 'with', 'of', 'in', 'on', 'to', 'a', 'an', 'by', 'from', 'your', 'our', 'set', 'pack', 'pcs', 'new',
   'cho', 'và', 'va', 'của', 'cua', 'với', 'voi', 'cái', 'cai', 'bộ', 'bo', 'các', 'cac', 'một', 'mot',
 ])

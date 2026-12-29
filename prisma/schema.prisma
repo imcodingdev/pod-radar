@@ -53,6 +53,7 @@ model TiemTheoDoi {
   san     String           @default("khac")
   maNgoai String?
   ghiChu  String?
+  motPhan Boolean          @default(false)
   anhChup AnhChupSanPham[]
   sanPham SanPhamTiem[]
 }
@@ -64,6 +65,7 @@ model SanPhamTiem {
   lanDauThay   String
   lanChupTruoc String?
   lanCuoiThay  String
+  ngayDang     String?
   tiem         TiemTheoDoi @relation(fields: [maTiem], references: [ma])
 
   @@id([maTiem, maSanPham])
@@ -82,10 +84,25 @@ model AnhChupSanPham {
   url       String?
   tienTe    String?
   lanNapId  Int
+  ngayDang  String?
   tiem      TiemTheoDoi @relation(fields: [maTiem], references: [ma])
   lanNap    LanNap      @relation(fields: [lanNapId], references: [id])
 
   @@id([ngay, maTiem, maSanPham])
+}
+
+model ChuDe {
+  id      Int        @id @default(autoincrement())
+  ten     String     @unique
+  taoNgay String
+  cum     CumChuDe[]
+}
+
+model CumChuDe {
+  cum     String  @id
+  hien    String
+  chuDeId Int?
+  chuDe   ChuDe?  @relation(fields: [chuDeId], references: [id], onDelete: Cascade)
 }
 
 model DongBiLoai {

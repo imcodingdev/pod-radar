@@ -42,6 +42,14 @@ export function chu(x: unknown): string {
   return ''
 }
 
+/** Đổi chuỗi thời điểm sang ngày UTC. Giá trị không đọc được trả chuỗi rỗng. */
+export function ngayTuThoiDiem(x: unknown): string {
+  if (typeof x !== 'string' || x.trim() === '') return ''
+  const d = new Date(x)
+  if (Number.isNaN(d.getTime())) return ''
+  return d.toISOString().slice(0, 10)
+}
+
 /** Số hữu hạn, nhận cả chuỗi số ("129.5"). Thứ khác là null, KHÔNG thành 0. */
 export function soHoacNull(x: unknown): number | null {
   if (typeof x === 'number') return Number.isFinite(x) ? x : null

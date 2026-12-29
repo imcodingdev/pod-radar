@@ -1,7 +1,9 @@
 import { chuanHoaTenMien } from './apify'
 import { nguonThuMacDinh, viewNguonThu, trangThaiKhoa } from './luotThu'
+import { demChuDe, docDuLieuChuDe } from './chuDe'
 import { chapNhanLo, napThiTruong, tuChoiLo } from './nap'
 import type { SoViecCho } from './nganSach'
+import { boQuaCum, gopCum, theoDoiCum, xoaChuDe } from './thaoTacChuDe'
 import { capNhatKetQua } from './quyetDinh'
 import { kiemTraMucTieu, nguonEtsyMacDinh, viewKeHoach } from './viewKeHoach'
 import { viewThuHang } from './viewThuHang'
@@ -263,6 +265,28 @@ export async function chayTuKiem(store: KhoStore, source: FileSource, thuongHieu
     await soViec.xoa('viec-tu-kiem')
     kiem('Sổ việc chờ: lấy xong thì xoá', 0, (await soViec.danhSach('dataforseo')).length)
   }
+
+  // Chủ đề mẫu: số mong đợi đếm tay từ lần chụp gần nhất của ba tiệm mẫu (T01 08/12, T02 07/12, T03 08/12).
+  const doChuDe = async () => {
+    const [d] = demChuDe(await docDuLieuChuDe(store, '2026-12-08'), '2026-12-08').dong
+    return d ? `${d.ten}: ${d.soTiemCo}/${d.soTiemTinh} tiệm, ${d.soMauDangCo} mẫu, ${d.moi30} mới, giữa ${d.giaGiua}` : 'không có chủ đề nào'
+  }
+  await theoDoiCum(store, 'scented candles', [], '2026-12-08')
+  kiem('Chủ đề "scented candles": số tiệm, số mẫu, mẫu mới, giá giữa', 'scented candles: 3/3 tiệm, 13 mẫu, 0 mới, giữa 1650', await doChuDe())
+  await boQuaCum(store, CUM)
+  await gopCum(store, 'Scented Candles', CUM, [])
+  kiem('Gộp "' + CUM + '" (đang bị bỏ qua) vào chủ đề', 'scented candles: 3/3 tiệm, 16 mẫu, 3 mới, giữa 1675', await doChuDe())
+  const lanHai = await theoDoiCum(store, 'Beeswax Candles', [], '2026-12-08')
+  kiem('Theo dõi một cụm đã thuộc chủ đề khác', 'bị từ chối', lanHai.loi ? 'bị từ chối' : 'được nhận')
+  const chuDe = (await store.danhSachChuDe())[0]
+  if (chuDe) await xoaChuDe(store, chuDe.id)
+  kiem('Xoá chủ đề: chủ đề và cụm còn lại', '0 và 0', `${(await store.danhSachChuDe()).length} và ${(await store.danhSachCumChuDe()).length}`)
+  await store.luuTiem({ ma: 'tu-kiem-web', ten: 'Tiệm web riêng (tự kiểm)', san: 'khac', maNgoai: null, motPhan: true })
+  await store.luuTiem({ ma: 'tu-kiem-web', ten: 'Tiệm web riêng (tự kiểm)', san: 'khac', maNgoai: null })
+  kiem('Dấu "chỉ thấy một phần" còn sau khi lưu tiệm lần nữa', 'true', String((await store.timTiem('tu-kiem-web'))?.motPhan))
+  const mau = (await store.danhSachSanPhamTiem('T01'))[0]
+  if (mau) await store.upsertSanPhamTiem({ ...mau, ngayDang: '2026-11-20' })
+  kiem('Ngày đăng của một sản phẩm: đọc lại', '2026-11-20', (await store.danhSachSanPhamTiem('T01'))[0]?.ngayDang)
 
   return ra
 }
